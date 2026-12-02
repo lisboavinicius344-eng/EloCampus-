@@ -606,3 +606,8 @@ a.nav-item:hover {
 .nav-count[hidden] {
   display: none;
 }
+
+/* Aluno e professor não emprestam: o botão some já no primeiro desenho,
+   sem esperar os dados da página carregarem. */
+.self-service-user a[href*="tipo=emprestimo"],
+.self-service-user .dashboard-page-head .page-head-actions { display: none !important; }
