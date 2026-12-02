@@ -611,3 +611,9 @@ a.nav-item:hover {
    sem esperar os dados da página carregarem. */
 .self-service-user a[href^="novo-emprestimo.html"],
 .self-service-user .dashboard-page-head .page-head-actions { display: none !important; }
+
+/* O nome também leva ao perfil. */
+.user a.user-info { color: inherit; text-decoration: none; }
+
+/* "Meus empréstimos" só mostra o que a pessoa tem: não leva à reserva. */
+.self-service-user #novo-registro { display: none !important; }

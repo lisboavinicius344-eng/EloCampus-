@@ -195,15 +195,15 @@ const EloUtil = {
   // sem termos administrativos, cadastro interno ou informações de operação.
   const NAV_USUARIO = [
     { id: "painel", rotulo: "Início", icone: "home", href: "dashboard.html" },
-    { id: "disponiveis", rotulo: "Ver os equipamentos", icone: "box", href: "disponiveis.html" },
-    { id: "consulta-qr", rotulo: "Consultar QR Code", icone: "camera", href: "consulta-qr-interno.html" },
-    { id: "pedir", rotulo: "Reservar", icone: "bookmark", href: "nova-reserva.html" },
+    { id: "disponiveis", rotulo: "Equipamentos", icone: "box", href: "disponiveis.html" },
     { id: "reservas", rotulo: "Minhas reservas", icone: "calendar", href: "reservas.html" },
     { id: "emprestimos", rotulo: "Meus empréstimos", icone: "clipboard", href: "emprestimos.html" },
   ];
   const NAV = usuarioFinal ? NAV_USUARIO : NAV_EQUIPE;
 
-  const atual = usuarioFinal && arquivoAtual === "nova-reserva.html" ? "pedir" : document.body.dataset.pagina;
+  // Para o aluno, reservar e consultar o QR Code fazem parte de "Equipamentos".
+  const atual = usuarioFinal && ["nova-reserva.html", "consulta-qr-interno.html"].includes(arquivoAtual)
+    ? "disponiveis" : document.body.dataset.pagina;
   // Itens "admin" só aparecem para administrador (as próprias páginas redirecionam operadores).
   const itemPermitido = (i) => !i.admin || ["administrador", "administrador_geral", "administrador-geral", "administrador_master", "master"].includes(perfilAtual);
   const itemHtml = (i) => {
@@ -229,7 +229,7 @@ const EloUtil = {
     ? `<img src="${EloUtil.esc(avatarImagem)}" alt="" class="avatar-image">`
     : EloUtil.esc(iniciais);
   const ROTULOS_PERFIL = { administrador: "Administrador · TI", operador: "Equipe operacional", aluno: "Discente", professor: "Docente" };
-  const perfil = usuarioFinal ? "Minha conta" : (ROTULOS_PERFIL[perfilAtual] || (sessao.perfil ? sessao.perfil[0].toUpperCase() + sessao.perfil.slice(1) : ""));
+  const perfil = usuarioFinal ? "Meu perfil" : (ROTULOS_PERFIL[perfilAtual] || (sessao.perfil ? sessao.perfil[0].toUpperCase() + sessao.perfil.slice(1) : ""));
   const subtituloMarca = usuarioFinal ? "" : "<small>Instituição - Campus Lapa</small>";
 
   document.getElementById("sidebar").innerHTML = `
@@ -240,7 +240,7 @@ const EloUtil = {
     <nav aria-label="Principal"><ul class="nav">${itens}</ul></nav>
     <div class="user">
       <a class="avatar avatar-link" href="perfil.html" aria-label="Abrir configuração do perfil">${avatarMarkup}</a>
-      <div class="user-info"><strong>${nome}</strong><small>${EloUtil.esc(perfil)}</small></div>
+      <a class="user-info" href="perfil.html"><strong>${nome}</strong><small>${EloUtil.esc(perfil)}</small></a>
       <button class="user-out" type="button" id="btn-sair" aria-label="Sair do sistema" title="Sair">${svg("out")}</button>
     </div>`;
 

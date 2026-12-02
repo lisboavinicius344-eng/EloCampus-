@@ -151,7 +151,11 @@
     desenhar();
   });
 
-  if (!equipe) $("res-titulo").textContent = "Minhas reservas";
+  if (!equipe) {
+    $("res-titulo").textContent = "Minhas reservas";
+    $("res-new-link").textContent = "Reservar";
+    $("res-new-link").href = "nova-reserva.html";
+  }
 
   const salvo = new URLSearchParams(location.search).get("salvo");
   const MENSAGENS = {

@@ -34,8 +34,6 @@
       if (titulo) titulo.textContent = "Meus empréstimos";
       if (descricao) descricao.textContent = "A devolução é registrada pela equipe do acervo. Entregue o equipamento presencialmente para conferência e registro.";
       if (busca) busca.placeholder = "Buscar meus equipamentos";
-      const acao = $("novo-registro");
-      if (acao) { acao.textContent = "+ Reservar"; acao.href = "nova-reserva.html"; }
       const cabecalhos = document.querySelectorAll(".table-wrap thead th");
       if (cabecalhos[1]) cabecalhos[1].hidden = true;
       if (cabecalhos[2]) cabecalhos[2].textContent = "Prazo / devolução";
@@ -86,7 +84,7 @@
       const link = $("detalhe-devolver");
       if (usuarioFinal) {
         link.removeAttribute("href");
-        link.textContent = l.devolvida ? "Devolução registrada" : "Entregue à equipe do acervo";
+        link.textContent = l.devolvida ? "Devolução registrada" : "Devolva à equipe";
         link.setAttribute("aria-disabled", "true");
         link.classList.add("is-disabled");
       } else {
@@ -105,7 +103,7 @@
         aba.setAttribute("aria-selected", String(chave === filtro));
       });
       if (!filtrados.length) {
-        corpo.innerHTML = `<tr><td colspan="5" class="muted">${registros.length ? "Nenhum item corresponde a este filtro." : usuarioFinal ? 'Você ainda não tem empréstimos. <a href="disponiveis.html">Ver o que pode solicitar</a>.' : "Não há empréstimos registrados no sistema."}</td></tr>`;
+        corpo.innerHTML = `<tr><td colspan="5" class="muted">${usuarioFinal ? ({ ativos: "Nenhum equipamento está com você agora.", atrasados: "Você não tem devoluções atrasadas.", historico: "Você ainda não devolveu nenhum equipamento." })[filtro] : registros.length ? "Nenhum item corresponde a este filtro." : "Não há empréstimos registrados no sistema."}</td></tr>`;
         desenharDetalhe(null);
         return;
       }
@@ -117,7 +115,7 @@
             <td hidden></td>
             <td>${dataHora(l.devolvida || l.prevista)}</td>
             <td><span class="pill ${status.classe}">${esc(status.texto)}</span></td>
-            <td>${l.devolvida ? '<span class="muted small">Devolvido</span>' : '<span class="muted small">Entregue à equipe do acervo</span>'}</td>
+            <td>${l.devolvida ? '<span class="muted small">Devolvido</span>' : '<span class="muted small">Devolva à equipe</span>'}</td>
           </tr>`;
         }
         return `<tr data-item-id="${esc(l.chave)}"${status.classe === "pill-late" ? ' class="is-late"' : ""}>
