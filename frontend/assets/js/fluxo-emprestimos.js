@@ -23,6 +23,7 @@
   let pessoas = [];
   let pessoa = null;
   const selecionados = new Set();
+  const vindosDoLink = new Set();
 
   // Aluno e professor só reservam. Links antigos de reserva também vêm para cá.
   const enderecoErrado = tipo === "emprestimo" && (usuarioFinal || parametros.get("tipo") === "reserva");
@@ -57,8 +58,8 @@
   function desenharItens() {
     const termo = norm($("busca-equip").value);
     const lista = equipamentos.filter((e) => podeEscolher(e) && (!termo || norm(`${e.nome} ${e.patrimonio}`).includes(termo)));
-    // Os já escolhidos aparecem primeiro.
-    lista.sort((a, b) => selecionados.has(String(b.id)) - selecionados.has(String(a.id)) || String(a.nome).localeCompare(String(b.nome), "pt-BR"));
+    // O que a pessoa escolheu no catálogo aparece primeiro.
+    lista.sort((a, b) => vindosDoLink.has(String(b.id)) - vindosDoLink.has(String(a.id)) || String(a.nome).localeCompare(String(b.nome), "pt-BR"));
     const cheio = selecionados.size >= MAXIMO_ITENS;
     $("contagem-itens").textContent = `${selecionados.size} de ${MAXIMO_ITENS} escolhido(s). O limite conta o que a pessoa já tem emprestado ou reservado.`;
     $("lista-itens").innerHTML = lista.length ? lista.map((e) => {
@@ -239,7 +240,7 @@
       equipamentos = await ELO.equipamentos();
       const iniciais = [...parametros.getAll("equipamentoId"), ...(parametros.get("equipamentos") || "").split(",")].filter(Boolean);
       iniciais.forEach((id) => {
-        if (equipamentos.some((e) => String(e.id) === id && podeEscolher(e))) selecionados.add(id);
+        if (equipamentos.some((e) => String(e.id) === id && podeEscolher(e))) { selecionados.add(id); vindosDoLink.add(id); }
         else mensagem("Um equipamento escolhido antes não está disponível agora.", "info");
       });
       desenharItens();
