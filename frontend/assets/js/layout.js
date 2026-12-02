@@ -109,7 +109,7 @@ const EloUtil = {
   const paginaAtual = document.body.dataset.pagina;
   const arquivoAtual = window.location.pathname.split("/").pop();
   const paginasRestritas = ["movimentacoes.html", "usuarios.html", "solicitantes.html", "relatorio.html", "servidor.html", "equipamento-form.html", "manutencoes.html", "categorias.html", "solicitacoes-acesso.html", "etiquetas.html"];
-  const paginasUsuario = ["dashboard.html", "disponiveis.html", "consulta-qr-interno.html", "emprestimos.html", "novo-emprestimo.html", "reservas.html", "perfil.html", "trocar-senha.html"];
+  const paginasUsuario = ["dashboard.html", "disponiveis.html", "consulta-qr-interno.html", "emprestimos.html", "novo-emprestimo.html", "nova-reserva.html", "reservas.html", "perfil.html", "trocar-senha.html"];
 
   // O controle de navegação evita acessos acidentais pela URL; segurança real
   // precisa ser aplicada no backend quando a autenticação institucional existir.
@@ -197,13 +197,13 @@ const EloUtil = {
     { id: "painel", rotulo: "Início", icone: "home", href: "dashboard.html" },
     { id: "disponiveis", rotulo: "Ver os equipamentos", icone: "box", href: "disponiveis.html" },
     { id: "consulta-qr", rotulo: "Consultar QR Code", icone: "camera", href: "consulta-qr-interno.html" },
-    { id: "pedir", rotulo: "Reservar", icone: "bookmark", href: "novo-emprestimo.html" },
+    { id: "pedir", rotulo: "Reservar", icone: "bookmark", href: "nova-reserva.html" },
     { id: "reservas", rotulo: "Minhas reservas", icone: "calendar", href: "reservas.html" },
     { id: "emprestimos", rotulo: "Meus empréstimos", icone: "clipboard", href: "emprestimos.html" },
   ];
   const NAV = usuarioFinal ? NAV_USUARIO : NAV_EQUIPE;
 
-  const atual = usuarioFinal && arquivoAtual === "novo-emprestimo.html" ? "pedir" : document.body.dataset.pagina;
+  const atual = usuarioFinal && arquivoAtual === "nova-reserva.html" ? "pedir" : document.body.dataset.pagina;
   // Itens "admin" só aparecem para administrador (as próprias páginas redirecionam operadores).
   const itemPermitido = (i) => !i.admin || ["administrador", "administrador_geral", "administrador-geral", "administrador_master", "master"].includes(perfilAtual);
   const itemHtml = (i) => {

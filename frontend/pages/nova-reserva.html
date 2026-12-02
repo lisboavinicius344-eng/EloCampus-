@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#0B1020">
+  <title>Reservar para depois — ELO Campus</title>
+  <link rel="icon" type="image/png" href="../assets/img/logo.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="../assets/css/emprestimos.css?v=2026.11.26.5">
+  <link rel="stylesheet" href="../assets/css/style.css?v=2026.11.18.3">
+  <link rel="stylesheet" href="../assets/css/novo-emprestimo.css?v=2026.12.02.4">
+  <link rel="stylesheet" href="../assets/css/layout.css?v=2026.12.02.4">
+  <link rel="stylesheet" href="../assets/css/salz-bridge.css?v=2026.11.18.3">
+  <link rel="stylesheet" href="../assets/css/page-polish.css?v=2026.11.26.5">
+</head>
+<body class="novo-emprestimo-page" data-pagina="reservas" data-tipo="reserva">
+  <div class="app">
+    <aside class="sidebar" id="sidebar"></aside>
+    <div class="content">
+      <header class="topbar" id="topbar"></header>
+      <main class="main">
+        <header class="page-head">
+          <div>
+            <h1>Reservar para depois</h1>
+            <p>O equipamento fica guardado para outro dia. Ninguém leva nada agora.</p>
+          </div>
+        </header>
+
+        <div id="fluxo-mensagem" class="alert" role="alert" hidden></div>
+
+        <form id="fluxo" class="card fluxo" novalidate>
+          <ol id="etapas" class="etapas" aria-label="Etapas"></ol>
+
+          <section class="etapa" data-etapa="pessoa" hidden>
+            <h2>Quem vai usar?</h2>
+            <div class="field">
+              <label for="solicitante">Nome, matrícula ou e-mail</label>
+              <input class="input input-block" id="solicitante" type="search" list="lista-solicitantes" autocomplete="off" placeholder="Comece a digitar e escolha na lista">
+              <datalist id="lista-solicitantes"></datalist>
+            </div>
+            <p id="pessoa-escolhida" class="muted" aria-live="polite"></p>
+          </section>
+
+          <section class="etapa" data-etapa="itens" hidden>
+            <h2>Qual equipamento?</h2>
+            <div class="field">
+              <label for="busca-equip">Buscar por nome ou patrimônio</label>
+              <input class="input input-block" id="busca-equip" type="search" autocomplete="off" placeholder="Ex.: mouse ou INF-0031">
+            </div>
+            <p id="contagem-itens" class="muted" aria-live="polite"></p>
+            <div id="lista-itens" class="lista-itens"><p class="muted">Carregando equipamentos…</p></div>
+          </section>
+
+          <section class="etapa" data-etapa="quando" hidden>
+            <h2 id="titulo-quando">Quando devolve?</h2>
+            <div class="datas">
+              <div class="field" id="campo-retirada">
+                <label for="retirada">Retirar em</label>
+                <input class="input input-block" id="retirada" type="datetime-local">
+              </div>
+              <div class="field">
+                <label for="devolucao">Devolver até</label>
+                <input class="input input-block" id="devolucao" type="datetime-local">
+              </div>
+            </div>
+            <p id="regra-prazo" class="muted"></p>
+            <div class="field">
+              <label for="obs">Observação (opcional)</label>
+              <textarea class="input input-block" id="obs" rows="3" maxlength="500"></textarea>
+            </div>
+          </section>
+
+          <section class="etapa" data-etapa="conferir" hidden>
+            <h2>Confira antes de confirmar</h2>
+            <dl id="resumo" class="resumo"></dl>
+            <p id="efeito" class="efeito"></p>
+            <label class="terms" id="campo-termo" hidden>
+              <input type="checkbox" id="termo">
+              Vou cuidar do equipamento e devolver no prazo.
+            </label>
+          </section>
+
+          <div class="fluxo-acoes">
+            <a class="btn btn-line" id="cancelar" href="reservas.html">Cancelar</a>
+            <button type="button" class="btn btn-line" id="voltar">Voltar</button>
+            <button type="submit" class="btn btn-primary" id="avancar">Continuar</button>
+          </div>
+        </form>
+      </main>
+    </div>
+  </div>
+  <script src="../assets/js/auth.js?v=2026.11.18.3"></script>
+  <script src="../assets/js/layout.js?v=2026.12.02.4"></script>
+  <script src="../assets/js/visuais.js?v=2026.11.18.3"></script>
+  <script src="../assets/js/runtime-config.js?v=2026.11.18.3"></script>
+  <script src="../assets/js/api.js?v=2026.12.02.2"></script>
+  <script src="../assets/js/salz-actions.js?v=2026.11.18.3"></script>
+  <script src="../assets/js/fluxo-emprestimos.js?v=2026.12.02.4"></script>
+</body>
+</html>

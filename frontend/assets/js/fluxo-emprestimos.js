@@ -1,4 +1,4 @@
-/* Emprestar agora ou reservar para depois, uma etapa por vez.
+/* Passo a passo de novo-emprestimo.html e nova-reserva.html, uma etapa por vez.
  * Empréstimo: a pessoa leva o equipamento hoje.
  * Reserva: o equipamento fica separado para outro dia; a retirada é feita depois. */
 (() => {
@@ -17,12 +17,21 @@
   const ANTECEDENCIA_RESERVA_DIAS = 30;
   const DURACAO_RESERVA_DIAS = 7;
 
-  let tipo = null; // "emprestimo" | "reserva"
+  const tipo = document.body.dataset.tipo; // "emprestimo" | "reserva"
   let indice = 0;
   let equipamentos = [];
   let pessoas = [];
   let pessoa = null;
   const selecionados = new Set();
+
+  // Aluno e professor só reservam. Links antigos de reserva também vêm para cá.
+  const enderecoErrado = tipo === "emprestimo" && (usuarioFinal || parametros.get("tipo") === "reserva");
+  if (enderecoErrado) {
+    if (usuarioFinal && parametros.get("tipo") !== "reserva") parametros.set("aviso", "emprestimo");
+    parametros.delete("tipo");
+    location.replace(`nova-reserva.html${parametros.toString() ? `?${parametros}` : ""}`);
+    return;
+  }
 
   const etapas = () => (usuarioFinal ? ["itens", "quando", "conferir"] : ["pessoa", "itens", "quando", "conferir"]);
   const NOMES_ETAPAS = { pessoa: "Quem", itens: "Equipamento", quando: "Quando", conferir: "Conferir" };
@@ -163,37 +172,6 @@
     if (atual === "conferir") desenharResumo();
   }
 
-  function definirTipo(novo) {
-    tipo = novo;
-    indice = 0;
-    mensagem("");
-    $("escolha-tipo").hidden = true;
-    form.hidden = false;
-    $("selo-tipo").textContent = reserva() ? "Reserva — para depois" : "Empréstimo — leva agora";
-    $("selo-tipo").className = `selo-tipo ${reserva() ? "selo-reserva" : "selo-emprestimo"}`;
-    $("trocar-tipo").hidden = usuarioFinal;
-    $("titulo-pagina").textContent = reserva() ? "Reservar para depois" : "Emprestar agora";
-    $("subtitulo-pagina").textContent = reserva()
-      ? "O equipamento fica guardado para outro dia. Ninguém leva nada agora."
-      : "A pessoa leva o equipamento hoje.";
-    $("cancelar").href = reserva() ? "reservas.html" : "emprestimos.html";
-    // O que não serve para este tipo sai da seleção.
-    const descartados = [...selecionados].filter((id) => !equipamentos.some((e) => String(e.id) === id && podeEscolher(e)));
-    descartados.forEach((id) => selecionados.delete(id));
-    if (equipamentos.length && descartados.length) mensagem("Um equipamento escolhido não está disponível para esta opção e foi desmarcado.", "info");
-    definirDatas();
-    mostrarEtapa();
-  }
-
-  function mostrarEscolha() {
-    tipo = null;
-    mensagem("");
-    form.hidden = true;
-    $("escolha-tipo").hidden = false;
-    $("titulo-pagina").textContent = "Emprestar ou reservar";
-    $("subtitulo-pagina").textContent = "Escolha o que você quer fazer.";
-  }
-
   async function confirmar() {
     const botao = $("avancar");
     botao.disabled = true;
@@ -220,11 +198,6 @@
     }
   }
 
-  $("escolha-tipo").addEventListener("click", (evento) => {
-    const botao = evento.target.closest("[data-tipo]");
-    if (botao) definirTipo(botao.dataset.tipo);
-  });
-  $("trocar-tipo").addEventListener("click", mostrarEscolha);
   $("voltar").addEventListener("click", () => { mensagem(""); indice -= 1; mostrarEtapa(); });
   // O botão principal e a tecla Enter avançam uma etapa.
   form.addEventListener("submit", (evento) => {
@@ -258,18 +231,15 @@
   $("retirada").addEventListener("change", ajustarLimiteDevolucao);
 
   (async () => {
-    // Aluno e professor só reservam; a equipe escolhe (ou o link já diz).
-    const pedido = parametros.get("tipo");
-    if (usuarioFinal) definirTipo("reserva");
-    else if (pedido === "reserva" || pedido === "emprestimo") definirTipo(pedido);
-    else mostrarEscolha();
+    definirDatas();
+    mostrarEtapa();
+    if (parametros.get("aviso") === "emprestimo") mensagem("Sua conta não faz empréstimos: quem empresta é a equipe. Aqui você pede uma reserva.", "info");
 
     try {
       equipamentos = await ELO.equipamentos();
       const iniciais = [...parametros.getAll("equipamentoId"), ...(parametros.get("equipamentos") || "").split(",")].filter(Boolean);
       iniciais.forEach((id) => {
-        // Antes de escolher o tipo, guarda tudo; definirTipo confere depois.
-        if (equipamentos.some((e) => String(e.id) === id && (!tipo || podeEscolher(e)))) selecionados.add(id);
+        if (equipamentos.some((e) => String(e.id) === id && podeEscolher(e))) selecionados.add(id);
         else mensagem("Um equipamento escolhido antes não está disponível agora.", "info");
       });
       desenharItens();

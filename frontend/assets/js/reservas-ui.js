@@ -95,7 +95,7 @@
     if (!equipe && !["pendente", "aprovada", "concluida", "retirada"].includes(r.status) && itensDe(r).length) {
       botao("Reservar de novo", "btn-line", () => {
         const ids = itensDe(r).map((i) => i.equipamento_id).join(",");
-        location.href = `novo-emprestimo.html?tipo=reserva&equipamentos=${encodeURIComponent(ids)}`;
+        location.href = `nova-reserva.html?equipamentos=${encodeURIComponent(ids)}`;
       });
     }
     return botoes;

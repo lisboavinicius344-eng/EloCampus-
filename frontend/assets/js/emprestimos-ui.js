@@ -35,7 +35,7 @@
       if (descricao) descricao.textContent = "A devolução é registrada pela equipe do acervo. Entregue o equipamento presencialmente para conferência e registro.";
       if (busca) busca.placeholder = "Buscar meus equipamentos";
       const acao = $("novo-registro");
-      if (acao) { acao.textContent = "+ Reservar"; acao.href = "novo-emprestimo.html?tipo=reserva"; }
+      if (acao) { acao.textContent = "+ Reservar"; acao.href = "nova-reserva.html"; }
       const cabecalhos = document.querySelectorAll(".table-wrap thead th");
       if (cabecalhos[1]) cabecalhos[1].hidden = true;
       if (cabecalhos[2]) cabecalhos[2].textContent = "Prazo / devolução";
