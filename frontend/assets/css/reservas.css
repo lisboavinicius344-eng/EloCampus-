@@ -86,3 +86,14 @@
   .reservas-page .lista-toolbar { gap: .9rem; }
   .reservas-page #res-refresh { margin: 0; }
 }
+
+/* Lista simplificada: cinco colunas, sem filtros extras. */
+.reservas-page #res-abas { flex-wrap: wrap; }
+.reservas-page .api-table { min-width: 720px; }
+
+/* Abas e etiquetas de situação (emprestimos.css não é carregado nesta página). */
+.reservas-page #res-abas { display: flex; width: fit-content; max-width: 100%; gap: 4px; padding: 6px; margin-bottom: 1rem; border: 1px solid var(--border); border-radius: 999px; }
+.reservas-page .tab { border: 0; background: transparent; border-radius: 999px; padding: 10px 18px; font: inherit; font-weight: 600; color: var(--muted); cursor: pointer; }
+.reservas-page .tab[aria-selected="true"] { background: linear-gradient(90deg, var(--purple-deep), var(--purple-light)); color: #fff; }
+.reservas-page .pill { display: inline-block; padding: .3rem .7rem; border-radius: 999px; font-size: .78rem; font-weight: 700; white-space: nowrap; }
+@media (max-width: 600px) { .reservas-page #res-abas { border-radius: 18px; } }

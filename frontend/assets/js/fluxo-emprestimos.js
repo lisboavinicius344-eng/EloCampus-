@@ -1,320 +1,292 @@
-/* Fluxo de cadastro em duas fases: preenchimento e revisão/confirmacão. */
+/* Emprestar agora ou reservar para depois, uma etapa por vez.
+ * Empréstimo: a pessoa leva o equipamento hoje.
+ * Reserva: o equipamento fica separado para outro dia; a retirada é feita depois. */
 (() => {
-  const form = document.querySelector('form.split[action="#"]');
-  if (!form || document.body.dataset.pagina !== "emprestimos") return;
+  "use strict";
   const $ = (id) => document.getElementById(id);
-  const esc = (value) => EloUtil.esc(value ?? "");
-  const sessaoAtual = typeof obterSessao === "function" ? obterSessao() : null;
-  const perfilAtual = String(sessaoAtual?.perfil || "").toLowerCase();
-  const mostrarIdsPessoas = sessaoAtual?.master === true;
-  const usuarioFinal = ["aluno", "professor", "servidor"].includes(perfilAtual);
-  const parametrosIniciais = new URLSearchParams(location.search);
-  if (!sessaoAtual) return; // layout.js já redireciona para o login se não houver sessão.
-  const mensagem = $("emprestimo-mensagem");
-  const campoSolicitante = $("solicitante");
-  let solicitantesDisponiveis = [];
-  let solicitanteSelecionado = null;
-  const campoVinculo = $("vinculo");
-  const campoVinculoDetalhe = $("vinculo-detalhe");
-  const vinculoDetalheWrap = $("vinculo-detalhe-wrap");
-  const campoEquipamento = $("equip");
-  const listaEquipamentos = $("lista-equipamentos-selecionados");
-  const formReview = $("revisao-emprestimo");
-  const resumoReview = $("resumo-revisao");
-  const botaoAdd = $("adicionar-equip");
+  const form = $("fluxo");
+  const sessao = typeof obterSessao === "function" ? obterSessao() : null;
+  if (!form || !sessao) return; // layout.js já redireciona quem não tem sessão.
+
+  const esc = (valor) => EloUtil.esc(valor ?? "");
+  const norm = (valor) => String(valor ?? "").toLocaleLowerCase("pt-BR").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\s+/g, " ").trim();
+  const usuarioFinal = ["aluno", "professor", "servidor"].includes(String(sessao.perfil || "").toLowerCase());
+  const parametros = new URLSearchParams(location.search);
+  const MAXIMO_ITENS = 3;
+  const PRAZO_EMPRESTIMO_DIAS = 15;
+  const ANTECEDENCIA_RESERVA_DIAS = 30;
+  const DURACAO_RESERVA_DIAS = 7;
+
+  let tipo = null; // "emprestimo" | "reserva"
+  let indice = 0;
   let equipamentos = [];
-  let selecionados = [];
-  let dadosParaConfirmar = null;
+  let pessoas = [];
+  let pessoa = null;
+  const selecionados = new Set();
 
-  const mostrarMensagem = (texto, tipo = "error") => {
-    mensagem.hidden = false;
-    mensagem.className = `alert alert-${tipo}`;
-    mensagem.textContent = texto;
-  };
-  const esconderMensagem = () => { mensagem.hidden = true; mensagem.textContent = ""; };
-  const dataLocalInput = (d) => {
-    const local = new Date(d.getTime() - d.getTimezoneOffset() * 60000);
-    return local.toISOString().slice(0, 16);
-  };
-  const formatarCampoData = (valor) => valor ? EloUtil.dataHora(new Date(valor)) : "—";
-  const nomeData = (e) => `${e.nome} — ${e.patrimonio}`;
-  const vinculosPerfil = { aluno: "aluno", professor: "professor", servidor: "servidor" };
-  const rotulosVinculo = { aluno: "Discente / Aluno", professor: "Docente / Professor", servidor: "Servidor / TAE", grupo_setor: "Grupo ou setor", outro: "Outro" };
-  const normalizarBusca = (valor) => norm(valor).replace(/\s+/g, " ").trim();
-  function atualizarCampoVinculo() {
-    const exigeDetalhe = ["grupo_setor", "outro"].includes(campoVinculo.value);
-    if (vinculoDetalheWrap) vinculoDetalheWrap.hidden = !exigeDetalhe;
-    if (campoVinculoDetalhe) {
-      campoVinculoDetalhe.required = exigeDetalhe;
-      const label = document.querySelector('label[for="vinculo-detalhe"]');
-      if (label) label.textContent = campoVinculo.value === "outro" ? "Explique o vínculo" : "Nome do grupo ou setor";
-      if (!exigeDetalhe) campoVinculoDetalhe.value = "";
-    }
+  const etapas = () => (usuarioFinal ? ["itens", "quando", "conferir"] : ["pessoa", "itens", "quando", "conferir"]);
+  const NOMES_ETAPAS = { pessoa: "Quem", itens: "Equipamento", quando: "Quando", conferir: "Conferir" };
+  const reserva = () => tipo === "reserva";
+
+  function mensagem(texto, classe = "error") {
+    const caixa = $("fluxo-mensagem");
+    caixa.hidden = !texto;
+    caixa.className = `alert alert-${classe}`;
+    caixa.textContent = texto || "";
+    if (texto) caixa.scrollIntoView({ block: "nearest" });
   }
-  campoVinculo.addEventListener("change", atualizarCampoVinculo);
-  atualizarCampoVinculo();
 
-  if (!usuarioFinal) {
-    // A retirada efetiva é registrada pelo servidor no momento da operação; não aceite uma data local que a API ignora.
+  const paraCampo = (data) => new Date(data.getTime() - data.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+  const emDias = (dias, base = new Date()) => { const d = new Date(base); d.setDate(d.getDate() + dias); return d; };
+  const amanhaAs = (hora) => { const d = emDias(1); d.setHours(hora, 0, 0, 0); return d; };
+
+  // No empréstimo, só o que está na prateleira. Na reserva, o que está
+  // emprestado também serve: a API confere se volta antes da data.
+  const podeEscolher = (e) => e.condicao !== "Danificado"
+    && (e.situacao === "disponivel" || (reserva() && e.situacao === "emprestado"));
+
+  function desenharItens() {
+    const termo = norm($("busca-equip").value);
+    const lista = equipamentos.filter((e) => podeEscolher(e) && (!termo || norm(`${e.nome} ${e.patrimonio}`).includes(termo)));
+    // Os já escolhidos aparecem primeiro.
+    lista.sort((a, b) => selecionados.has(String(b.id)) - selecionados.has(String(a.id)) || String(a.nome).localeCompare(String(b.nome), "pt-BR"));
+    const cheio = selecionados.size >= MAXIMO_ITENS;
+    $("contagem-itens").textContent = `${selecionados.size} de ${MAXIMO_ITENS} escolhido(s). O limite conta o que a pessoa já tem emprestado ou reservado.`;
+    $("lista-itens").innerHTML = lista.length ? lista.map((e) => {
+      const id = String(e.id);
+      const marcado = selecionados.has(id);
+      const situacao = e.situacao === "emprestado" ? "Emprestado agora" : "Disponível";
+      return `<label class="item-opcao${marcado ? " marcado" : ""}">
+        <input type="checkbox" value="${esc(id)}"${marcado ? " checked" : ""}${!marcado && cheio ? " disabled" : ""}>
+        <span><strong>${esc(e.nome)}</strong><small>${esc(e.patrimonio || "sem patrimônio")}</small></span>
+        <span class="pill ${e.situacao === "emprestado" ? "pill-warn" : "pill-ok"}">${situacao}</span>
+      </label>`;
+    }).join("") : `<p class="muted">${termo ? "Nenhum equipamento encontrado com esse nome ou patrimônio." : "Nenhum equipamento disponível no momento."}</p>`;
+  }
+
+  const rotuloPessoa = (p) => `${p.nome} · ${p.matricula || p.email || (sessao.master === true ? p.id : "sem e-mail")}`;
+
+  function escolherPessoa() {
+    const termo = norm($("solicitante").value);
+    const iguais = (campo) => pessoas.filter((p) => norm(campo(p)) === termo);
+    // Pelo nome só vale se não houver homônimo.
+    pessoa = termo
+      ? [rotuloPessoa, (p) => p.matricula, (p) => p.email, (p) => p.nome, (p) => p.id]
+        .map(iguais).find((achadas) => achadas.length === 1)?.[0] || null
+      : null;
+    $("pessoa-escolhida").textContent = pessoa
+      ? `Selecionado: ${rotuloPessoa(pessoa)}${pessoa.tipo ? ` (${pessoa.tipo})` : ""}`
+      : termo ? "Escolha uma pessoa da lista." : "A pessoa precisa estar cadastrada em Solicitantes.";
+  }
+
+  function definirDatas() {
+    const agora = new Date();
     const retirada = $("retirada");
-    if (retirada) retirada.readOnly = true;
-    const labelRetirada = document.querySelector('label[for="retirada"]');
-    if (labelRetirada) labelRetirada.textContent = "Retirada (registrada pelo servidor)";
-  }
-
-  if (usuarioFinal) {
-    const nomeSessao = String(sessaoAtual?.nome || "").trim();
-    campoSolicitante.value = nomeSessao;
-    campoSolicitante.readOnly = true;
-    campoVinculo.value = vinculosPerfil[perfilAtual] || "servidor";
-    campoVinculo.disabled = true;
-
-    // Modo de autoatendimento: o usuário informa apenas o que precisa, não dados
-    // administrativos do solicitante ou da rotina interna do acervo.
-    const sectionSolicitante = document.querySelector('section[aria-labelledby="t-solicitante"]');
-    if (sectionSolicitante) sectionSolicitante.hidden = true;
-    const retiradaInterna = $("retirada")?.closest(".field");
-    if (retiradaInterna) retiradaInterna.hidden = true;
-    document.querySelectorAll("[data-resumo-interno]").forEach((linha) => { linha.hidden = true; });
-    const h1 = document.querySelector(".page-head h1");
-    const intro = document.querySelector(".page-head p");
-    if (h1) h1.textContent = "Reservar equipamento";
-    if (intro) intro.textContent = "Escolha os equipamentos e envie sua solicitação para a equipe.";
-    const tituloEquipamentos = $("t-equip"); if (tituloEquipamentos) tituloEquipamentos.textContent = "O que você precisa?";
-    const labelEquipamento = document.querySelector('label[for="equip"]');
-    if (labelEquipamento) labelEquipamento.textContent = "Buscar pelo nome ou código do item";
-    campoEquipamento.placeholder = "Digite o nome ou código do equipamento";
-    const tituloPrazo = $("t-prazo"); if (tituloPrazo) tituloPrazo.textContent = "Prazo e finalidade";
-    const labelObs = document.querySelector('label[for="obs"]');
-    if (labelObs) labelObs.textContent = "Observação (opcional)";
-    const resumoTitulo = document.querySelector(".summary h2");
-    if (resumoTitulo) resumoTitulo.textContent = "Seu pedido";
-    const resumoDevolucao = document.querySelector('[data-resumo-prazo] span');
-    if (resumoDevolucao) resumoDevolucao.textContent = "Preciso devolver até";
-    const termos = document.querySelector(".summary .terms");
-    if (termos) termsText(termos, "Confirmo que vou cuidar dos equipamentos e devolver até o prazo informado.");
-    const submit = form.querySelector('button[type="submit"]');
-    if (submit) submit.textContent = "Revisar pedido";
-    const cancelar = form.querySelector("a.cancel");
-    if (cancelar) cancelar.href = "dashboard.html";
-    const tituloRevisao = $("titulo-revisao"); if (tituloRevisao) tituloRevisao.textContent = "Confirmar solicitação";
-    const passos = [...document.querySelectorAll(".steps .step-label")];
-    ["Pedido", "Escolha os itens", "Confirmação"].forEach((texto, indice) => { if (passos[indice]) passos[indice].textContent = texto; });
-    const textoRevisao = $("texto-revisao-pedido");
-    if (textoRevisao) textoRevisao.textContent = "Confira os itens e o prazo antes de enviar sua solicitação.";
-    const confirmar = $("confirmar-emprestimo"); if (confirmar) confirmar.textContent = "Confirmar solicitação";
-  }
-
-  function termsText(label, text) {
-    const input = label.querySelector("input");
-    label.textContent = "";
-    if (input) label.appendChild(input);
-    label.append(document.createTextNode(` ${text}`));
-  }
-
-  function desenharSelecionados() {
-    const vazio = $("nenhum-equipamento");
-    if (!selecionados.length) {
-      listaEquipamentos.innerHTML = '<p class="muted" id="nenhum-equipamento">Nenhum equipamento selecionado.</p>';
-    } else {
-      listaEquipamentos.innerHTML = selecionados.map((e) => `<div class="picked" data-item-id="${esc(e.id)}"><div class="picked-icon" aria-hidden="true">${ELO_VISUAIS.categoria(e.categoria)[0]}</div><div class="picked-info"><strong>${esc(e.nome)}</strong><small>${esc(e.patrimonio)} · ${esc(e.categoria)} · ${esc(e.setor)}${e.localizacao ? ` · ${esc(e.localizacao)}` : ""}</small></div><button class="icon-btn" type="button" data-remover-item="${esc(e.id)}" aria-label="Remover ${esc(e.nome)}">×</button></div>`).join("");
+    const devolucao = $("devolucao");
+    $("campo-retirada").hidden = !reserva();
+    if (reserva()) {
+      retirada.value = paraCampo(amanhaAs(8));
+      retirada.min = paraCampo(agora);
+      retirada.max = paraCampo(emDias(ANTECEDENCIA_RESERVA_DIAS));
     }
-    $("resumo-itens").textContent = `${selecionados.length} equipamento${selecionados.length === 1 ? "" : "s"}`;
-    atualizarResumo();
+    devolucao.value = paraCampo(amanhaAs(18));
+    ajustarLimiteDevolucao();
+    // Datas vindas de um link (ex.: reservar novamente).
+    [["retirada", parametros.get("inicio")], ["devolucao", parametros.get("fim")]].forEach(([id, valor]) => {
+      const data = valor ? new Date(valor) : null;
+      if (data && !Number.isNaN(data.getTime())) $(id).value = paraCampo(data);
+    });
+    $("titulo-quando").textContent = reserva() ? "Quando retira e quando devolve?" : "Quando devolve?";
+    $("regra-prazo").textContent = reserva()
+      ? `A reserva pode começar em até ${ANTECEDENCIA_RESERVA_DIAS} dias e durar no máximo ${DURACAO_RESERVA_DIAS} dias.`
+      : `A retirada é agora. O prazo máximo é de ${PRAZO_EMPRESTIMO_DIAS} dias.`;
   }
-  function atualizarResumo() {
-    $("resumo-retirada").textContent = usuarioFinal
-      ? formatarCampoData($("retirada").value)
-      : "No momento da confirmação (horário do servidor)";
-    $("resumo-devolucao").textContent = formatarCampoData($("devolucao").value);
-  }
-  function adicionarEquipamento() {
-    esconderMensagem();
-    const termo = campoEquipamento.value.trim();
-    if (!termo) { mostrarMensagem("Digite ou selecione o nome ou patrimônio do equipamento."); campoEquipamento.focus(); return; }
-    const base = termo.split(" — ")[0].trim();
-    const alvo = equipamentos.find((e) => norm(e.patrimonio) === norm(termo) || norm(e.nome) === norm(termo) || norm(e.patrimonio) === norm(base) || norm(nomeData(e)) === norm(termo));
-    if (!alvo) { mostrarMensagem("O equipamento não foi localizado. Use o nome ou patrimônio completo de um equipamento disponível."); campoEquipamento.focus(); return; }
-    if (alvo.situacao !== "disponivel") { mostrarMensagem(`${alvo.nome} não está disponível para empréstimo. Situação atual: ${alvo.situacao}.`); campoEquipamento.focus(); return; }
-    if (selecionados.some((e) => String(e.id) === String(alvo.id))) { mostrarMensagem("Este equipamento já está na lista.", "info"); campoEquipamento.value = ""; return; }
-    selecionados.push(alvo);
-    campoEquipamento.value = "";
-    desenharSelecionados();
-  }
-  function norm(s) { return String(s ?? "").toLocaleLowerCase("pt-BR").normalize("NFD").replace(/[\u0300-\u036f]/g, ""); }
 
-  (async () => {
-    try {
-      equipamentos = await ELO.equipamentos();
-      if (campoVinculoDetalhe && $("lista-setores-vinculo")) {
-        const setores = [...new Set(equipamentos.map(e => String(e.setor || "").trim()).filter(Boolean))].sort((a,b)=>a.localeCompare(b,"pt-BR"));
-        $("lista-setores-vinculo").replaceChildren(...setores.map(setor => new Option(setor, setor)));
-      }
-      if (!usuarioFinal) {
-        try {
-          solicitantesDisponiveis = (await ELO.solicitantes()).filter(x => x.ativo !== false);
-          campoSolicitante.type = "search";
-          campoSolicitante.removeAttribute("readonly");
-          campoSolicitante.setAttribute("list", "lista-solicitantes");
-          campoSolicitante.placeholder = mostrarIdsPessoas ? "Pesquise por nome, matrícula ou ID" : "Pesquise por nome, matrícula ou e-mail";
-          campoSolicitante.required = true;
-          const lista = $("lista-solicitantes");
-          const identificadorVisivel = (pessoa) => pessoa.matricula || (mostrarIdsPessoas ? pessoa.id : pessoa.email) || (mostrarIdsPessoas ? "cadastro sem matrícula" : "sem e-mail");
-          const rotuloSolicitante = (pessoa) => `${pessoa.nome} · ${identificadorVisivel(pessoa)}`;
-          lista.replaceChildren(...solicitantesDisponiveis.map(x => new Option(rotuloSolicitante(x), rotuloSolicitante(x))));
-          const selecionarSolicitante = () => {
-            const termo = normalizarBusca(campoSolicitante.value);
-            solicitanteSelecionado = solicitantesDisponiveis.find(x =>
-              normalizarBusca(x.nome) === termo ||
-              normalizarBusca(rotuloSolicitante(x)) === termo ||
-              normalizarBusca(x.matricula) === termo ||
-              normalizarBusca(x.email) === termo ||
-              normalizarBusca(String(x.id)) === termo
-            ) || null;
-            if (solicitanteSelecionado) {
-              const tipo = normalizarBusca(solicitanteSelecionado.tipo);
-              campoVinculo.value = tipo.includes("prof") ? "professor" : tipo.includes("serv") || tipo.includes("tecn") ? "servidor" : "aluno";
-              campoVinculo.disabled = true; // o vínculo vem do cadastro da pessoa
-              const identificadorResumo = mostrarIdsPessoas
-                ? [solicitanteSelecionado.matricula, `#${solicitanteSelecionado.id}`].filter(Boolean).join(" · ")
-                : (solicitanteSelecionado.matricula || solicitanteSelecionado.email);
-              $("resumo-solicitante").textContent = `${solicitanteSelecionado.nome}${identificadorResumo ? ` · ${identificadorResumo}` : ""}`;
-            } else {
-              $("resumo-solicitante").textContent = "Selecione um cadastro válido";
-              campoVinculo.disabled = false;
-            }
-            atualizarCampoVinculo();
-          };
-          campoSolicitante.addEventListener("change", selecionarSolicitante);
-          campoSolicitante.addEventListener("blur", selecionarSolicitante);
-          selecionarSolicitante();
-          campoSolicitante.addEventListener("input", () => {
-            const termo = normalizarBusca(campoSolicitante.value);
-            if (!solicitantesDisponiveis.some(x => normalizarBusca(rotuloSolicitante(x)) === termo || normalizarBusca(x.nome) === termo || normalizarBusca(x.matricula) === termo || normalizarBusca(x.email) === termo || normalizarBusca(String(x.id)) === termo)) {
-              solicitanteSelecionado = null;
-              $("resumo-solicitante").textContent = "Selecione um cadastro válido";
-              campoVinculo.disabled = false;
-            }
-          });
-        } catch (e) { mostrarMensagem(`Não foi possível carregar solicitantes: ${e.message}`); }
-      }
-      const disponiveis = equipamentos.filter((e) => e.situacao === "disponivel");
-      $("lista-equipamentos").innerHTML = disponiveis.map((e) => `<option value="${esc(e.patrimonio)}" label="${esc(e.nome)}"></option><option value="${esc(nomeData(e))}"></option>`).join("");
-      const idsIniciais = [
-        ...parametrosIniciais.getAll("equipamentoId"),
-        ...(parametrosIniciais.get("equipamentos") || "").split(",").filter(Boolean),
-      ].map(String);
-      const idsUnicos = [...new Set(idsIniciais)];
-      if (idsUnicos.length) {
-        idsUnicos.forEach((id) => {
-          const escolhido = disponiveis.find((e) => String(e.id) === id);
-          if (escolhido && !selecionados.some((item) => String(item.id) === id)) selecionados.push(escolhido);
-        });
-        desenharSelecionados();
-        if (selecionados.length !== idsUnicos.length) mostrarMensagem("Um ou mais equipamentos da reserva anterior não estão mais disponíveis. Confira a seleção antes de continuar.", "info");
-      }
-      const inicioInicial = parametrosIniciais.get("inicio");
-      const fimInicial = parametrosIniciais.get("fim");
-      const aplicarDataInicial = (id, valor) => {
-        if (!valor) return;
-        const data = new Date(valor);
-        if (Number.isNaN(data.getTime())) return;
-        $(id).value = dataLocalInput(data);
-      };
-      aplicarDataInicial("retirada", inicioInicial);
-      aplicarDataInicial("devolucao", fimInicial);
-    } catch (error) {
-      mostrarMensagem(`Não foi possível carregar os equipamentos: ${error.message}`);
+  function ajustarLimiteDevolucao() {
+    const inicio = reserva() ? new Date($("retirada").value || Date.now()) : new Date();
+    if (Number.isNaN(inicio.getTime())) return;
+    const limite = emDias(reserva() ? DURACAO_RESERVA_DIAS : PRAZO_EMPRESTIMO_DIAS, inicio);
+    const campo = $("devolucao");
+    campo.min = paraCampo(inicio);
+    campo.max = paraCampo(limite);
+  }
+
+  function erroDaEtapa(etapa) {
+    if (etapa === "pessoa" && !pessoa) return "Escolha na lista quem vai usar o equipamento.";
+    if (etapa === "itens" && !selecionados.size) return "Marque pelo menos um equipamento.";
+    if (etapa === "itens" && selecionados.size > MAXIMO_ITENS) return `Escolha no máximo ${MAXIMO_ITENS} equipamentos.`;
+    if (etapa === "quando") {
+      const agora = new Date();
+      const inicio = reserva() ? new Date($("retirada").value) : agora;
+      const fim = new Date($("devolucao").value);
+      if (reserva() && !(inicio > agora)) return "Informe um dia e horário de retirada no futuro.";
+      if (reserva() && inicio > emDias(ANTECEDENCIA_RESERVA_DIAS)) return `A reserva pode ser feita com no máximo ${ANTECEDENCIA_RESERVA_DIAS} dias de antecedência.`;
+      if (!(fim > inicio)) return reserva() ? "A devolução precisa ser depois da retirada." : "Informe uma devolução no futuro.";
+      const dias = reserva() ? DURACAO_RESERVA_DIAS : PRAZO_EMPRESTIMO_DIAS;
+      if (fim > emDias(dias, inicio)) return `O prazo máximo é de ${dias} dias.`;
     }
-  })();
+    if (etapa === "conferir" && usuarioFinal && !$("termo").checked) return "Marque a confirmação antes de enviar.";
+    return "";
+  }
 
-  // A retirada inicia com a hora local do navegador, mas não há relógio na interface.
-  const agora = new Date();
-  const inicioPadrao = new Date(agora); if (usuarioFinal) inicioPadrao.setHours(inicioPadrao.getHours() + 1);
-  const prevista = new Date(inicioPadrao); prevista.setDate(prevista.getDate() + 1); prevista.setHours(18, 0, 0, 0);
-  const maxData = new Date(usuarioFinal ? agora : agora); maxData.setDate(maxData.getDate() + (usuarioFinal ? 30 : 15));
-  $("retirada").min = dataLocalInput(usuarioFinal ? inicioPadrao : agora);
-  $("retirada").max = dataLocalInput(usuarioFinal ? maxData : agora);
-  $("devolucao").min = dataLocalInput(usuarioFinal ? inicioPadrao : agora);
-  if (!$('retirada').value) $('retirada').value = dataLocalInput(inicioPadrao);
-  if (!$('devolucao').value) $('devolucao').value = dataLocalInput(prevista);
-  const ajustarLimiteDevolucao = () => {
-    const base = new Date($("retirada").value || inicioPadrao);
-    const limite = new Date(base); limite.setDate(limite.getDate() + (usuarioFinal ? 7 : 15));
-    $("devolucao").min = dataLocalInput(usuarioFinal ? base : agora);
-    $("devolucao").max = dataLocalInput(limite);
-    if ($("devolucao").value && new Date($("devolucao").value) > limite) $("devolucao").value = dataLocalInput(limite);
-  };
-  ajustarLimiteDevolucao();
-  atualizarResumo();
-  campoSolicitante.addEventListener("input", () => { $("resumo-solicitante").textContent = campoSolicitante.value.split(" · ")[0] || "—"; });
-  $("retirada").addEventListener("change", () => { ajustarLimiteDevolucao(); atualizarResumo(); });
-  $("devolucao").addEventListener("change", atualizarResumo);
-  botaoAdd.addEventListener("click", adicionarEquipamento);
-  campoEquipamento.addEventListener("keydown", (event) => { if (event.key === "Enter") { event.preventDefault(); adicionarEquipamento(); } });
-  listaEquipamentos.addEventListener("click", (event) => {
-    const btn = event.target.closest("[data-remover-item]"); if (!btn) return;
-    selecionados = selecionados.filter((e) => String(e.id) !== String(btn.dataset.removerItem));
-    desenharSelecionados();
-  });
+  function desenharResumo() {
+    const nomes = equipamentos.filter((e) => selecionados.has(String(e.id)))
+      .map((e) => `${esc(e.nome)} <small>${esc(e.patrimonio)}</small>`).join("<br>");
+    const quando = (id) => esc(EloUtil.dataHora(new Date($(id).value)));
+    const linhas = [
+      ["O que", reserva() ? "<strong>Reserva</strong> (para depois)" : "<strong>Empréstimo</strong> (leva agora)"],
+      usuarioFinal ? null : ["Quem", esc(pessoa ? rotuloPessoa(pessoa) : "—")],
+      ["Equipamento", nomes],
+      ["Retirada", reserva() ? quando("retirada") : "Agora"],
+      ["Devolver até", quando("devolucao")],
+      $("obs").value.trim() ? ["Observação", esc($("obs").value.trim())] : null,
+    ].filter(Boolean);
+    $("resumo").innerHTML = linhas.map(([nome, valor]) => `<div><dt>${nome}</dt><dd>${valor}</dd></div>`).join("");
+    $("efeito").textContent = !reserva()
+      ? "Ao confirmar, o equipamento passa a constar como emprestado para essa pessoa."
+      : usuarioFinal
+        ? "Seu pedido será analisado pela equipe. Retire o equipamento somente depois da aprovação."
+        : "A reserva já fica confirmada. No dia, entregue o equipamento pela tela Reservas.";
+  }
 
-  form.addEventListener("submit", (event) => {
-    event.preventDefault();
-    esconderMensagem();
-    if (!form.reportValidity()) return;
-    if (!usuarioFinal && (!solicitanteSelecionado || String(campoSolicitante.value).trim() === "")) return mostrarMensagem("Pesquise e selecione um solicitante cadastrado pelo nome ou matrícula.");
-    if (!usuarioFinal && campoVinculo.value === "outro" && !campoVinculoDetalhe.value.trim()) return mostrarMensagem("Explique o vínculo selecionado em ‘Outro’ antes de continuar.");
-    if (!selecionados.length) return mostrarMensagem("Adicione pelo menos um equipamento antes de continuar.");
-    const retirada = new Date($("retirada").value);
-    const devolucao = new Date($("devolucao").value);
-    if (!Number.isFinite(retirada.getTime()) || !Number.isFinite(devolucao.getTime()) || devolucao <= retirada) return mostrarMensagem("A devolução prevista deve ocorrer depois da retirada.");
-    const limiteDias = usuarioFinal ? 7 : 15; const limitePeriodo = new Date(retirada); limitePeriodo.setDate(limitePeriodo.getDate() + limiteDias);
-    if (usuarioFinal && (retirada <= agora || retirada > maxData)) return mostrarMensagem("A reserva deve começar no futuro e ser feita com no máximo 30 dias de antecedência.");
-    if (devolucao > limitePeriodo) return mostrarMensagem(usuarioFinal ? "A reserva pode durar no máximo 7 dias." : "O prazo máximo de empréstimo é de 15 dias.");
-    dadosParaConfirmar = {
-      solicitante: usuarioFinal ? String(sessaoAtual?.nome || "").trim() : campoSolicitante.value.trim(),
-      solicitante_id: usuarioFinal ? undefined : String(solicitanteSelecionado?.id || ""),
-      matricula: usuarioFinal ? String(sessaoAtual?.matricula || "") : (parametrosIniciais.get("matricula") || ""),
-      vinculo: usuarioFinal ? vinculosPerfil[perfilAtual] : campoVinculo.value,
-      equipamentos: selecionados.map((e) => e.id),
-      retirada: retirada.toISOString(),
-      prevista: devolucao.toISOString(),
-      finalidade: $("finalidade").value,
-      observacoes: [$("obs").value.trim(), (!usuarioFinal && campoVinculo.value === "grupo_setor" ? `Grupo/setor: ${campoVinculoDetalhe.value.trim()}` : ""), (!usuarioFinal && campoVinculo.value === "outro" ? `Vínculo: ${campoVinculoDetalhe.value.trim()}` : "")].filter(Boolean).join(" — "),
-    };
-    const identificadorConfirmacao = !usuarioFinal && solicitanteSelecionado
-      ? (mostrarIdsPessoas
-        ? [solicitanteSelecionado.matricula, `#${solicitanteSelecionado.id}`].filter(Boolean).join(" · ")
-        : (solicitanteSelecionado.matricula || solicitanteSelecionado.email))
-      : "";
-    resumoReview.innerHTML = `<div class="stack-sm">${usuarioFinal ? "" : `<div class="summary-row"><span>Solicitante</span><strong>${esc(dadosParaConfirmar.solicitante)}${identificadorConfirmacao ? ` · ${esc(identificadorConfirmacao)}` : ""}</strong></div><div class="summary-row"><span>Vínculo</span><strong>${esc(rotulosVinculo[dadosParaConfirmar.vinculo] || dadosParaConfirmar.vinculo)}${dadosParaConfirmar.vinculo === "grupo_setor" ? ` · ${esc(campoVinculoDetalhe.value.trim())}` : ""}</strong></div><div class="summary-row"><span>Retirada</span><strong>No momento da confirmação (horário do servidor)</strong></div>`}<div class="summary-row"><span>Devolução prevista</span><strong>${esc(formatarCampoData($("devolucao").value))}</strong></div><div><strong>Equipamentos</strong><ul>${selecionados.map((e) => `<li>${esc(e.nome)} · ${esc(e.patrimonio)}</li>`).join("")}</ul></div>${dadosParaConfirmar.observacoes ? `<p><strong>Observações:</strong> ${esc(dadosParaConfirmar.observacoes)}</p>` : ""}</div><p class="muted">${usuarioFinal ? "Seu pedido será enviado ao servidor para análise da equipe. O equipamento só estará liberado após aprovação e registro da retirada." : "A confirmação enviará a retirada para registro no sistema oficial."}</p>`;
+  function mostrarEtapa() {
+    const lista = etapas();
+    const atual = lista[indice];
+    form.querySelectorAll("[data-etapa]").forEach((secao) => { secao.hidden = secao.dataset.etapa !== atual; });
+    $("etapas").innerHTML = lista.map((etapa, i) => `<li class="${i < indice ? "feita" : i === indice ? "atual" : ""}"${i === indice ? ' aria-current="step"' : ""}><span>${i + 1}</span>${NOMES_ETAPAS[etapa]}</li>`).join("");
+    $("voltar").hidden = indice === 0;
+    $("campo-termo").hidden = !usuarioFinal;
+    $("avancar").textContent = atual !== "conferir" ? "Continuar"
+      : !reserva() ? "Confirmar empréstimo"
+        : usuarioFinal ? "Enviar pedido" : "Confirmar reserva";
+    if (atual === "itens") desenharItens();
+    if (atual === "conferir") desenharResumo();
+  }
+
+  function definirTipo(novo) {
+    tipo = novo;
+    indice = 0;
+    mensagem("");
+    $("escolha-tipo").hidden = true;
+    form.hidden = false;
+    $("selo-tipo").textContent = reserva() ? "Reserva — para depois" : "Empréstimo — leva agora";
+    $("selo-tipo").className = `selo-tipo ${reserva() ? "selo-reserva" : "selo-emprestimo"}`;
+    $("trocar-tipo").hidden = usuarioFinal;
+    $("titulo-pagina").textContent = reserva() ? "Reservar para depois" : "Emprestar agora";
+    $("subtitulo-pagina").textContent = reserva()
+      ? "O equipamento fica guardado para outro dia. Ninguém leva nada agora."
+      : "A pessoa leva o equipamento hoje.";
+    $("cancelar").href = reserva() ? "reservas.html" : "emprestimos.html";
+    // O que não serve para este tipo sai da seleção.
+    const descartados = [...selecionados].filter((id) => !equipamentos.some((e) => String(e.id) === id && podeEscolher(e)));
+    descartados.forEach((id) => selecionados.delete(id));
+    if (equipamentos.length && descartados.length) mensagem("Um equipamento escolhido não está disponível para esta opção e foi desmarcado.", "info");
+    definirDatas();
+    mostrarEtapa();
+  }
+
+  function mostrarEscolha() {
+    tipo = null;
+    mensagem("");
     form.hidden = true;
-    formReview.hidden = false;
-    $("confirmar-emprestimo").focus();
-  });
+    $("escolha-tipo").hidden = false;
+    $("titulo-pagina").textContent = "Emprestar ou reservar";
+    $("subtitulo-pagina").textContent = "Escolha o que você quer fazer.";
+  }
 
-  $("voltar-edicao").addEventListener("click", () => { formReview.hidden = true; form.hidden = false; });
-  $("confirmar-emprestimo").addEventListener("click", async () => {
-    if (!dadosParaConfirmar) return mostrarMensagem("Revise os dados antes de confirmar.");
-    const botao = $("confirmar-emprestimo"); botao.disabled = true;
+  async function confirmar() {
+    const botao = $("avancar");
+    botao.disabled = true;
+    const ids = [...selecionados].map(Number);
+    const observacoes = $("obs").value.trim();
+    const prevista = new Date($("devolucao").value).toISOString();
     try {
-      const emprestimosAtuais = await ELO.emprestimos();
-      const idSolicitanteSelecionado = usuarioFinal ? String(sessaoAtual?.solicitante_id ?? "") : String(dadosParaConfirmar.solicitante_id ?? "");
-      // Sem ID do solicitante, só se compara com os empréstimos da própria pessoa; nunca bloqueia por atraso de terceiros.
-      const temAtraso = emprestimosAtuais.some((item) => item.situacao === "atrasado" && (idSolicitanteSelecionado
-        ? String(item.solicitante?.id ?? "") === idSolicitanteSelecionado
-        : usuarioFinal && EloUtil.pertenceAoUsuario(item, sessaoAtual)));
-      if (temAtraso) throw new Error("Há equipamento em atraso vinculado a este solicitante. Regularize a devolução antes de reservar ou retirar outro equipamento.");
-      if (usuarioFinal) {
-        await ELO.criarReserva({ equipamentos: dadosParaConfirmar.equipamentos.map(Number), data_inicio: dadosParaConfirmar.retirada, data_fim: dadosParaConfirmar.prevista, observacoes: [dadosParaConfirmar.finalidade, dadosParaConfirmar.observacoes].filter(Boolean).join(" — ") || null });
-        location.href = "reservas.html?salvo=registrado";
+      if (reserva()) {
+        await ELO.criarReserva({
+          equipamentos: ids,
+          data_inicio: new Date($("retirada").value).toISOString(),
+          data_fim: prevista,
+          observacoes: observacoes || null,
+          ...(usuarioFinal ? {} : { solicitante_id: String(pessoa.id) }),
+        });
+        location.href = `reservas.html?salvo=${usuarioFinal ? "pedido" : "confirmada"}`;
       } else {
-        await ELO.registrarEmprestimo(dadosParaConfirmar);
+        await ELO.registrarEmprestimo({ solicitante_id: String(pessoa.id), equipamentos: ids, prevista, observacoes });
         location.href = "emprestimos.html?salvo=registrado";
       }
-    } catch (error) {
-      formReview.hidden = true; form.hidden = false;
-      mostrarMensagem(error.message || "Não foi possível registrar o empréstimo.");
-    } finally { botao.disabled = false; }
+    } catch (erro) {
+      mensagem(erro.message || "Não foi possível concluir.");
+      botao.disabled = false;
+    }
+  }
+
+  $("escolha-tipo").addEventListener("click", (evento) => {
+    const botao = evento.target.closest("[data-tipo]");
+    if (botao) definirTipo(botao.dataset.tipo);
   });
+  $("trocar-tipo").addEventListener("click", mostrarEscolha);
+  $("voltar").addEventListener("click", () => { mensagem(""); indice -= 1; mostrarEtapa(); });
+  // O botão principal e a tecla Enter avançam uma etapa.
+  form.addEventListener("submit", (evento) => {
+    evento.preventDefault();
+    const atual = etapas()[indice];
+    const erro = erroDaEtapa(atual);
+    if (erro) return mensagem(erro);
+    mensagem("");
+    if (atual === "conferir") return confirmar();
+    indice += 1;
+    mostrarEtapa();
+  });
+  $("solicitante").addEventListener("input", escolherPessoa);
+  $("busca-equip").addEventListener("input", desenharItens);
+  // Leitor de código de barras: Enter marca o único resultado, sem avançar.
+  $("busca-equip").addEventListener("keydown", (evento) => {
+    if (evento.key !== "Enter") return;
+    evento.preventDefault();
+    const caixas = $("lista-itens").querySelectorAll("input");
+    if (caixas.length === 1 && !caixas[0].checked && !caixas[0].disabled) {
+      selecionados.add(caixas[0].value);
+      $("busca-equip").value = "";
+      desenharItens();
+    }
+  });
+  $("lista-itens").addEventListener("change", (evento) => {
+    const caixa = evento.target;
+    if (caixa.checked) selecionados.add(caixa.value); else selecionados.delete(caixa.value);
+    desenharItens();
+  });
+  $("retirada").addEventListener("change", ajustarLimiteDevolucao);
+
+  (async () => {
+    // Aluno e professor só reservam; a equipe escolhe (ou o link já diz).
+    const pedido = parametros.get("tipo");
+    if (usuarioFinal) definirTipo("reserva");
+    else if (pedido === "reserva" || pedido === "emprestimo") definirTipo(pedido);
+    else mostrarEscolha();
+
+    try {
+      equipamentos = await ELO.equipamentos();
+      const iniciais = [...parametros.getAll("equipamentoId"), ...(parametros.get("equipamentos") || "").split(",")].filter(Boolean);
+      iniciais.forEach((id) => {
+        // Antes de escolher o tipo, guarda tudo; definirTipo confere depois.
+        if (equipamentos.some((e) => String(e.id) === id && (!tipo || podeEscolher(e)))) selecionados.add(id);
+        else mensagem("Um equipamento escolhido antes não está disponível agora.", "info");
+      });
+      desenharItens();
+    } catch (erro) {
+      $("lista-itens").innerHTML = '<p class="muted">Não foi possível carregar os equipamentos.</p>';
+      mensagem(`Não foi possível carregar os equipamentos: ${erro.message}`);
+    }
+
+    if (usuarioFinal) return;
+    try {
+      pessoas = (await ELO.solicitantes()).filter((p) => p.ativo !== false);
+      $("lista-solicitantes").replaceChildren(...pessoas.map((p) => new Option(rotuloPessoa(p), rotuloPessoa(p))));
+      const nome = parametros.get("matricula") || parametros.get("nome");
+      if (nome) $("solicitante").value = nome;
+      escolherPessoa();
+    } catch (erro) {
+      mensagem(`Não foi possível carregar as pessoas: ${erro.message}`);
+    }
+  })();
 })();

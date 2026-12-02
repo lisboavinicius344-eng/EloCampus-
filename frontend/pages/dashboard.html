@@ -31,7 +31,8 @@
             <p>Uma visão clara do acervo, dos prazos e das próximas ações da equipe.</p>
           </div>
           <div class="page-head-actions">
-            <a class="btn btn-primary" href="novo-emprestimo.html">+ Novo empréstimo</a>
+            <a class="btn btn-primary" href="novo-emprestimo.html?tipo=emprestimo">Emprestar agora</a>
+            <a class="btn btn-ghost" href="novo-emprestimo.html?tipo=reserva">Reservar para depois</a>
             <a class="btn btn-ghost" href="equipamento-form.html">Cadastrar equipamento</a>
           </div>
           <div class="dashboard-live-status"><span aria-hidden="true"></span><span>Dados do acervo em tempo real</span></div>
@@ -85,7 +86,7 @@
           <div class="admin-actions">
             <a class="self-action admin-action admin-action-loan" href="novo-emprestimo.html">
               <span class="self-action-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5v14M5 12h14"/></svg></span>
-              <span class="self-action-copy"><strong>Novo empréstimo</strong><small>Registre uma retirada e vincule os equipamentos ao solicitante.</small></span>
+              <span class="self-action-copy"><strong>Emprestar ou reservar</strong><small>Leva agora ou guarda para outro dia.</small></span>
               <span class="self-action-arrow" aria-hidden="true">→</span>
             </a>
             <a class="self-action admin-action admin-action-return" href="devolucoes.html">
@@ -100,7 +101,7 @@
             </a>
             <a class="self-action admin-action admin-action-reserve" href="reservas.html">
               <span class="self-action-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4M17 3v4M3 10h18M8 14h3M8 17h6"/></svg></span>
-              <span class="self-action-copy"><strong>Revisar reservas</strong><small>Analise pedidos pendentes e confirme as aprovações com segurança.</small></span>
+              <span class="self-action-copy"><strong>Reservas</strong><small>Aprove pedidos e entregue o que foi guardado.</small></span>
               <span class="self-action-arrow" aria-hidden="true">→</span>
             </a>
             <a class="self-action admin-action admin-action-late" href="emprestimos.html?filtro=atrasados">
@@ -146,7 +147,7 @@
   <script src="../assets/js/auth.js?v=2026.11.18.3"></script>
   <script src="../assets/js/layout.js?v=2026.11.26.7"></script>
   <script src="../assets/js/runtime-config.js?v=2026.11.18.3"></script>
-  <script src="../assets/js/api.js?v=2026.11.26.3"></script>
+  <script src="../assets/js/api.js?v=2026.12.02.2"></script>
   <script src="../assets/js/dashboard.js?v=2026.11.26.3"></script>
 </body>
 </html>

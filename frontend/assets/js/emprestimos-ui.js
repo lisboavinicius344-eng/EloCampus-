@@ -34,8 +34,8 @@
       if (titulo) titulo.textContent = "Meus empréstimos";
       if (descricao) descricao.textContent = "A devolução é registrada pela equipe do acervo. Entregue o equipamento presencialmente para conferência e registro.";
       if (busca) busca.placeholder = "Buscar meus equipamentos";
-      const acao = document.querySelector('.page-head a[href="novo-emprestimo.html"]');
-      if (acao) acao.textContent = "Reservar";
+      const acao = $("novo-registro");
+      if (acao) { acao.textContent = "+ Reservar"; acao.href = "novo-emprestimo.html?tipo=reserva"; }
       const cabecalhos = document.querySelectorAll(".table-wrap thead th");
       if (cabecalhos[1]) cabecalhos[1].hidden = true;
       if (cabecalhos[2]) cabecalhos[2].textContent = "Prazo / devolução";
@@ -76,10 +76,10 @@
         return;
       }
       const eventos = [
-        ["dot-purple", "Retirada registrada", `${dataHora(l.retirada)} · por ${esc(l.registradoPor)}`],
+        ["dot-purple", "Retirada", `${dataHora(l.retirada)} · entregue por ${esc(l.registradoPor)}`],
         ["dot-cyan", "Devolução prevista", dataHora(l.prevista)],
       ];
-      if (l.devolvida) eventos.push(["dot-pink", "Devolução registrada", `${dataHora(l.devolvida)} · por ${esc(l.responsavelDevolucao || l.registradoPor)}${l.condicaoDevolucao ? ` · ${esc(l.condicaoDevolucao)}` : ""}`]);
+      if (l.devolvida) eventos.push(["dot-pink", "Devolução", `${dataHora(l.devolvida)} · recebido por ${esc(l.responsavelDevolucao || "—")}${l.condicaoDevolucao ? ` · ${esc(l.condicaoDevolucao)}` : ""}`]);
       if (l.observacoes) eventos.push(["dot-cyan", "Observação do empréstimo", esc(l.observacoes)]);
       if (l.observacoesDevolucao) eventos.push(["dot-pink", "Observação da devolução", esc(l.observacoesDevolucao)]);
       timeline.innerHTML = eventos.map(([dot, titulo, detalhe]) => `<li><span class="dot ${dot}"></span><div><strong>${titulo}</strong><div class="muted">${detalhe}</div></div></li>`).join("");
@@ -100,7 +100,7 @@
       abas.forEach((aba) => {
         const chave = aba.dataset.filtro;
         const total = registros.filter((l) => chave === "ativos" ? !l.devolvida : chave === "atrasados" ? (!l.devolvida && EloUtil.vencido(l.prevista)) : Boolean(l.devolvida)).length;
-        const rotulos = usuarioFinal ? { ativos: "Comigo", atrasados: "Atrasados", historico: "Devolvidos" } : { ativos: "Ativos", atrasados: "Atrasados", historico: "Histórico" };
+        const rotulos = usuarioFinal ? { ativos: "Comigo", atrasados: "Atrasados", historico: "Devolvidos" } : { ativos: "Com alguém", atrasados: "Atrasados", historico: "Devolvidos" };
         aba.textContent = `${rotulos[chave] || aba.textContent} · ${total}`;
         aba.setAttribute("aria-selected", String(chave === filtro));
       });
@@ -161,7 +161,7 @@
       if (salvo === "registrado") {
         const msg = document.createElement("div");
         msg.className = "alert alert-ok"; msg.setAttribute("role", "status");
-        msg.textContent = "Empréstimo registrado no sistema oficial.";
+        msg.textContent = "Empréstimo registrado. O equipamento já consta com a pessoa.";
         document.querySelector(".page-head")?.after(msg);
         history.replaceState(null, "", location.pathname);
       }

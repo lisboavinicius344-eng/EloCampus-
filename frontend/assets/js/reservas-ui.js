@@ -1,19 +1,169 @@
-(()=>{"use strict";
-	const $=id=>document.getElementById(id),sess=obterSessao()||{},role=String(sess.perfil||"").toLowerCase(),equipe=["administrador","administrador_geral","administrador-geral","administrador_master","master","operador"].includes(role),mostrarIds=EloUtil.podeVerIdsInternos(),av=$("res-aviso"),tb=$("res-tbody"),esc=EloUtil.esc;
-document.body.classList.add("reservas-page", equipe ? "reservas-equipe" : "reservas-aluno");
-	if (!mostrarIds) document.querySelectorAll("[data-id-column]").forEach((el) => { el.hidden = true; });
-function aviso(t,tipo="info"){av.hidden=false;av.className=`alert ${tipo==="ok"?"alert-ok":tipo==="error"?"alert-error":"alert-info"}`;av.textContent=t}
-const data=v=>v?new Date(v).toLocaleString("pt-BR"):"—";
-const sucesso=new URLSearchParams(location.search).get("salvo");if(sucesso==="registrado"){aviso("Reserva enviada. A equipe vai analisar seu pedido.","ok");history.replaceState(null,"",location.pathname);}
-const formatarRetirada=(inicio,fim)=>{const a=new Date(inicio),b=new Date(fim);if(Number.isNaN(a.getTime())||Number.isNaN(b.getTime()))return "Período de retirada a confirmar.";a.setTime(a.getTime()-2*60*60*1000);const f=d=>d.toLocaleString("pt-BR",{dateStyle:"short",timeStyle:"short"});return `Retire com a equipe de ${f(a)} até ${f(b)}.`;};
-const idEquipamento=item=>item?.equipamento_id??item?.equipamento?.id??(typeof item?.equipamento==="number"||typeof item?.equipamento==="string"?item.equipamento:null)??item?.id??null;
-const nomeEquipamento=(item,mapa)=>{const objeto=item?.equipamento&&typeof item.equipamento==="object"?item.equipamento:null;const encontrado=mapa.get(String(idEquipamento(item)??""));return objeto?.nome||item?.equipamento_nome||item?.nome_equipamento||item?.nome||encontrado?.nome||(typeof item?.equipamento==="string"&&!/^\d+$/.test(item.equipamento)?item.equipamento:null)||(idEquipamento(item)?`Equipamento #${idEquipamento(item)}`:null);};
-const localInput=d=>{const x=new Date(d.getTime()-d.getTimezoneOffset()*60000);return x.toISOString().slice(0,16)};
-function configurarDatas(){const inicio=$("res-inicio"),fim=$("res-fim"),agora=new Date(),maxInicio=new Date(agora);maxInicio.setDate(maxInicio.getDate()+30);inicio.min=localInput(agora);inicio.max=localInput(maxInicio);const atualInicio=inicio.value?new Date(inicio.value):null;const base=atualInicio&&!Number.isNaN(atualInicio.valueOf())?atualInicio:agora;const maxFim=new Date(base);maxFim.setDate(maxFim.getDate()+7);fim.min=inicio.value||localInput(agora);fim.max=localInput(maxFim);if(!inicio.value)inicio.value=localInput(new Date(agora.getTime()+60*60*1000));if(!fim.value){const end=new Date(new Date(inicio.value));end.setDate(end.getDate()+1);fim.value=localInput(end)}const start=new Date(inicio.value);const upper=new Date(start);upper.setDate(upper.getDate()+7);fim.min=inicio.value;fim.max=localInput(upper);}
-async function carregarEquip(){const items=await ELO.equipamentos();const select=$("res-equip");select.replaceChildren();const params=new URLSearchParams(location.search),preSelecionados=new Set((params.get("equipamentos")||"").split(",").filter(Boolean));items.filter(x=>x.situacao==="disponivel"||x.status==="disponivel").forEach(x=>{const o=document.createElement("option");o.value=String(x.id);o.textContent=`${x.nome} — ${x.patrimonio||x.numero_patrimonio||"sem patrimônio"}`;o.selected=preSelecionados.has(String(x.id));select.append(o)});if(preSelecionados.size){$("res-form-wrap").scrollIntoView({behavior:"smooth",block:"start"});aviso("Equipamento da reserva anterior pré-selecionado. Confira a disponibilidade e escolha um novo período.");}}
-function rotuloStatus(s){return ({pendente:"Pendente",aprovada:"Aprovada",rejeitada:"Rejeitada",cancelada:"Cancelada",expirada:"Expirada",retirada:"Retirada",concluida:"Concluída"})[String(s||"").toLowerCase()]||s||"—"}
-async function carregar(){tb.innerHTML='<tr><td class="res-empty" colspan="6">Carregando reservas…</td></tr>';try{const [resposta,equipamentos]=await Promise.all([ELO.reservas(),ELO.equipamentos().catch(()=>[])]);let list=Array.isArray(resposta)?resposta:Array.isArray(resposta?.reservas)?resposta.reservas:[];const mapa=new Map((Array.isArray(equipamentos)?equipamentos:[]).map(item=>[String(item.id),item]));const filtro=$("res-status").value;if(filtro)list=list.filter(x=>x.status===filtro);const prioridade=equipe?{pendente:0,aprovada:1,retirada:2,concluida:3,rejeitada:4,cancelada:5,expirada:6}:{aprovada:0,pendente:1,retirada:2,concluida:3,rejeitada:4,cancelada:5,expirada:6};list.sort((a,b)=>(prioridade[String(a.status||"").toLowerCase()]??99)-(prioridade[String(b.status||"").toLowerCase()]??99)||new Date(a.data_inicio)-new Date(b.data_inicio));tb.replaceChildren();if(!list.length){tb.innerHTML='<tr><td class="res-empty" colspan="6">Nenhuma reserva corresponde ao filtro.</td></tr>';return}for(const r of list){const tr=document.createElement("tr"),itensReserva=Array.isArray(r.itens)?r.itens:Array.isArray(r.equipamentos)?r.equipamentos.map(id=>typeof id==="object"?id:{equipamento_id:id}):[],itens=itensReserva.map(i=>nomeEquipamento(i,mapa)).filter(Boolean).join(", ")||"Equipamento não identificado";const reservaAprovada=String(r.status).toLowerCase()==="aprovada";const idsEquipamentos=[...new Set(itensReserva.map(idEquipamento).filter(v=>v!==null).map(String))];tr.classList.toggle("reserva-row-aprovada",reservaAprovada);tr.innerHTML=`${mostrarIds?`<td><span class="api-code">#${esc(r.id)}</span></td>`:""}<td class="res-col-solicitante">${esc(typeof r.solicitante==="object"?r.solicitante?.nome:r.solicitante||"—")}</td><td class="res-equipamentos">${esc(itens)}</td><td class="res-period">${esc(data(r.data_inicio))}<span>até ${esc(data(r.data_fim))}</span>${!equipe&&reservaAprovada?`<small class="res-retirada-info">${esc(formatarRetirada(r.data_inicio,r.data_fim))}</small>`:""}</td><td><span class="res-status-badge res-status-${esc(String(r.status||"").toLowerCase())}">${esc(rotuloStatus(r.status))}</span></td><td><div class="api-actions" data-actions></div></td>`;const actions=tr.querySelector('[data-actions]');const btn=(txt,fn,cls="btn btn-line")=>{const b=document.createElement("button");b.type="button";b.className=cls;b.textContent=txt;b.addEventListener("click",fn);actions.append(b);return b};if(equipe&&r.status==="pendente"){let botaoAprovar;const executarAprovacao=async()=>{if(botaoAprovar?.disabled)return;const solicitante=typeof r.solicitante==="object"?r.solicitante?.nome:r.solicitante||"Solicitante não identificado";const confirmacao=window.confirm(`Confirme a aprovação desta reserva.\n\nSolicitante: ${solicitante}\nEquipamentos: ${itens}\nPeríodo: ${data(r.data_inicio)} até ${data(r.data_fim)}\n\nSomente confirme se todos os dados estiverem corretos.`);if(!confirmacao)return;botaoAprovar.disabled=true;try{await run(async()=>ELO.aprovarReserva(r.id))}finally{botaoAprovar.disabled=false}};botaoAprovar=btn("Aprovar",executarAprovacao,"btn btn-primary");btn("Rejeitar",async()=>{const primeiraConfirmacao=window.confirm(`Deseja iniciar a recusa da reserva #${r.id}?`);if(!primeiraConfirmacao)return;const segundaConfirmacao=window.confirm(`Confirma definitivamente a RECUSA da reserva #${r.id}? Esta ação será enviada ao sistema e não deve ser realizada por engano.`);if(!segundaConfirmacao)return;await run(async()=>ELO.rejeitarReserva(r.id))})}if(equipe&&r.status==="aprovada"){const inicio=new Date(r.data_inicio).getTime(),fim=new Date(r.data_fim).getTime(),agora=Date.now(),dentro=Number.isFinite(inicio)&&Number.isFinite(fim)&&agora>=inicio-2*60*60*1000&&agora<=fim;const retirar=btn(dentro?"Registrar retirada":"Fora do período de retirada",async()=>{if(!confirm(`Registrar a retirada da reserva #${r.id}? A devolução prevista seguirá o fim do período reservado.`))return;await run(async()=>ELO.retirarReserva(r.id,{}))},"btn btn-primary");if(!dentro){retirar.disabled=true;retirar.title="A retirada só pode ser registrada entre 2 horas antes do início e o fim da reserva."}};if(!equipe&&["pendente","aprovada"].includes(r.status))btn("Cancelar reserva",async()=>{if(confirm("Cancelar esta reserva?"))await run(async()=>ELO.cancelarReserva(r.id))});if(!equipe&&!['pendente','aprovada','retirada'].includes(String(r.status||'').toLowerCase())&&idsEquipamentos.length)btn("Reservar novamente",()=>{const params=new URLSearchParams();params.set("equipamentos",idsEquipamentos.join(","));location.href=`novo-emprestimo.html?${params.toString()}`},"btn btn-primary");tb.append(tr)}}catch(e){tb.innerHTML=`<tr><td class="res-empty" colspan="6">${esc(e.message||"Não foi possível carregar as reservas.")}</td></tr>`}}
-async function run(fn){try{const r=await fn();aviso(r?.mensagem||"Operação concluída.","ok");await carregar()}catch(e){aviso(e.message||"Não foi possível concluir a operação.","error")}}
-if(equipe){$("res-form-wrap").hidden=true;$("res-new-link").hidden=true;$("res-list-title").textContent="Reservas da instituição"}else{$("res-form-wrap").hidden=true;$("res-new-link").hidden=false;$("res-new-link").href="novo-emprestimo.html";$("res-new-link").textContent="Reservar equipamento";$("res-list-title").textContent="Minhas reservas";configurarDatas();$("res-inicio").addEventListener("change",()=>{const start=new Date($("res-inicio").value),maxStart=new Date();maxStart.setDate(maxStart.getDate()+30);if(start<new Date(Date.now()-60000)||start>maxStart){aviso("A reserva deve começar no futuro e ser feita com no máximo 30 dias de antecedência.","error");return}const maxFim=new Date(start);maxFim.setDate(maxFim.getDate()+7);$("res-fim").min=$("res-inicio").value;$("res-fim").max=localInput(maxFim);if(new Date($("res-fim").value)>maxFim)$("res-fim").value=localInput(maxFim)});$("res-form").addEventListener("submit",async ev=>{ev.preventDefault();const ids=[...$("res-equip").selectedOptions].map(o=>Number(o.value)),inicio=new Date($("res-inicio").value),fim=new Date($("res-fim").value),agora=new Date(),maxInicio=new Date(agora);maxInicio.setDate(maxInicio.getDate()+30);const maxFim=new Date(inicio);maxFim.setDate(maxFim.getDate()+7);if(!ids.length)return aviso("Selecione pelo menos um equipamento.","error");if(Number.isNaN(inicio.valueOf())||inicio<=agora||inicio>maxInicio)return aviso("A reserva deve começar no futuro e ser feita com no máximo 30 dias de antecedência.","error");if(Number.isNaN(fim.valueOf())||fim<=inicio||fim>maxFim)return aviso("A reserva deve terminar depois do início e durar no máximo 7 dias.","error");try{const emprestimos=await ELO.emprestimos();const sid=String(sess.solicitante_id??"");if(emprestimos.some(x=>x.situacao==="atrasado"&&(sid?String(x.solicitante?.id??"")===sid:EloUtil.pertenceAoUsuario(x,sess))))return aviso("Você tem equipamento em atraso. Regularize a devolução antes de reservar.","error")}catch(e){return aviso(e.message||"Não foi possível validar seus empréstimos antes da reserva.","error")}await run(()=>ELO.criarReserva({equipamentos:ids,data_inicio:inicio.toISOString(),data_fim:fim.toISOString(),observacoes:$("res-obs").value.trim()||null}));ev.target.reset();configurarDatas()})}
-$("res-status").addEventListener("change",carregar);$("res-refresh").addEventListener("click",carregar);carregarEquip().catch(e=>aviso(e.message,"error"));carregar();
+/* Lista de reservas: equipamentos separados para outro dia. */
+(() => {
+  "use strict";
+  const $ = (id) => document.getElementById(id);
+  const sessao = obterSessao() || {};
+  const equipe = ["administrador", "administrador_geral", "administrador-geral", "administrador_master", "master", "operador"]
+    .includes(String(sessao.perfil || "").toLowerCase());
+  const esc = (valor) => EloUtil.esc(valor ?? "");
+  const data = (valor) => (valor ? EloUtil.dataHora(new Date(valor)) : "—");
+  const corpo = $("res-tbody");
+  document.body.classList.add(equipe ? "reservas-equipe" : "reservas-aluno");
+
+  // A retirada abre 2 horas antes do início e vai até o fim da reserva.
+  const inicioDaRetirada = (r) => new Date(new Date(r.data_inicio).getTime() - 2 * 60 * 60 * 1000);
+  const podeRetirar = (r) => Date.now() >= inicioDaRetirada(r).getTime() && Date.now() <= new Date(r.data_fim).getTime();
+
+  const ABAS = [
+    { id: "confirmadas", rotulo: "Confirmadas", status: ["aprovada"] },
+    { id: "aguardando", rotulo: "Aguardando aprovação", status: ["pendente"] },
+    { id: "encerradas", rotulo: "Encerradas", status: ["concluida", "retirada", "rejeitada", "cancelada", "expirada"] },
+  ];
+  let aba = null;
+  let reservas = [];
+
+  function situacao(r) {
+    const status = String(r.status || "").toLowerCase();
+    if (status === "aprovada") return podeRetirar(r) ? ["Pronta para retirar", "pill-ok"] : ["Confirmada", "pill-ok"];
+    return ({
+      pendente: ["Aguardando aprovação", "pill-warn"],
+      concluida: ["Já retirada", "pill-ok"],
+      retirada: ["Já retirada", "pill-ok"],
+      rejeitada: ["Recusada", "pill-late"],
+      cancelada: ["Cancelada", "pill-late"],
+      expirada: ["Expirada", "pill-late"],
+    })[status] || [r.status || "—", "pill-warn"];
+  }
+
+  const itensDe = (r) => (Array.isArray(r.itens) ? r.itens : []);
+  const nomesDe = (r) => itensDe(r).map((i) => i.equipamento || `Equipamento #${i.equipamento_id}`).join(", ") || "—";
+  const nomeDe = (r) => (typeof r.solicitante === "object" ? r.solicitante?.nome : r.solicitante) || "—";
+
+  function aviso(texto, classe = "ok") {
+    const caixa = $("res-aviso");
+    caixa.hidden = false;
+    caixa.className = `alert alert-${classe}`;
+    caixa.textContent = texto;
+  }
+
+  async function executar(botao, operacao, sucesso) {
+    botao.disabled = true;
+    try {
+      const resposta = await operacao();
+      aviso(sucesso || resposta?.mensagem || "Pronto.");
+      await carregar();
+    } catch (erro) {
+      aviso(erro.message || "Não foi possível concluir.", "error");
+      botao.disabled = false;
+    }
+  }
+
+  function botoesDe(r) {
+    const botoes = [];
+    const botao = (texto, classe, aoClicar) => {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.className = `btn btn-sm ${classe}`;
+      b.textContent = texto;
+      b.addEventListener("click", () => aoClicar(b));
+      botoes.push(b);
+      return b;
+    };
+    const resumo = `${nomeDe(r)}\n${nomesDe(r)}\nDe ${data(r.data_inicio)} até ${data(r.data_fim)}`;
+
+    if (equipe && r.status === "pendente") {
+      botao("Aprovar", "btn-primary", (b) => {
+        if (confirm(`Aprovar esta reserva?\n\n${resumo}`)) executar(b, () => ELO.aprovarReserva(r.id), "Reserva aprovada.");
+      });
+      botao("Recusar", "btn-line", (b) => {
+        if (confirm(`Recusar este pedido? Não é possível desfazer.\n\n${resumo}`)) executar(b, () => ELO.rejeitarReserva(r.id), "Pedido recusado.");
+      });
+    }
+    if (equipe && r.status === "aprovada") {
+      const entregar = botao("Entregar agora", "btn-primary", (b) => {
+        if (confirm(`Entregar o equipamento agora? A reserva vira um empréstimo, com devolução até ${data(r.data_fim)}.\n\n${resumo}`)) {
+          executar(b, () => ELO.retirarReserva(r.id, {}), "Equipamento entregue. Agora ele aparece em Empréstimos.");
+        }
+      });
+      entregar.disabled = !podeRetirar(r);
+    }
+    if (["pendente", "aprovada"].includes(r.status) && !(equipe && r.status === "pendente")) {
+      botao(equipe ? "Cancelar" : "Cancelar reserva", "btn-line", (b) => {
+        if (confirm(`Cancelar esta reserva?\n\n${resumo}`)) executar(b, () => ELO.cancelarReserva(r.id), "Reserva cancelada.");
+      });
+    }
+    if (!equipe && !["pendente", "aprovada", "concluida", "retirada"].includes(r.status) && itensDe(r).length) {
+      botao("Reservar de novo", "btn-line", () => {
+        const ids = itensDe(r).map((i) => i.equipamento_id).join(",");
+        location.href = `novo-emprestimo.html?tipo=reserva&equipamentos=${encodeURIComponent(ids)}`;
+      });
+    }
+    return botoes;
+  }
+
+  function desenhar() {
+    $("res-abas").innerHTML = ABAS.map((a) => {
+      const total = reservas.filter((r) => a.status.includes(r.status)).length;
+      return `<button type="button" class="tab" role="tab" data-aba="${a.id}" aria-selected="${a.id === aba}">${a.rotulo} · ${total}</button>`;
+    }).join("");
+
+    const atual = ABAS.find((a) => a.id === aba);
+    const lista = reservas.filter((r) => atual.status.includes(r.status))
+      .sort((a, b) => (new Date(a.data_inicio) - new Date(b.data_inicio)) * (aba === "encerradas" ? -1 : 1));
+    corpo.replaceChildren();
+    if (!lista.length) {
+      corpo.innerHTML = `<tr><td class="res-empty" colspan="5">Nenhuma reserva em “${atual.rotulo}”.</td></tr>`;
+      return;
+    }
+    lista.forEach((r) => {
+      const [texto, classe] = situacao(r);
+      const aguardandoDia = r.status === "aprovada" && Date.now() < inicioDaRetirada(r).getTime();
+      const linha = document.createElement("tr");
+      linha.innerHTML = `<td class="res-col-solicitante">${esc(nomeDe(r))}</td>
+        <td class="res-equipamentos">${esc(nomesDe(r))}</td>
+        <td class="res-period">${esc(data(r.data_inicio))}<span>até ${esc(data(r.data_fim))}</span></td>
+        <td><span class="pill ${classe}">${esc(texto)}</span>${aguardandoDia ? `<small class="res-retirada-info">Retirada a partir de ${esc(data(inicioDaRetirada(r)))}</small>` : ""}</td>
+        <td><div class="api-actions"></div></td>`;
+      linha.querySelector(".api-actions").append(...botoesDe(r));
+      corpo.append(linha);
+    });
+  }
+
+  async function carregar() {
+    try {
+      const resposta = await ELO.reservas();
+      reservas = Array.isArray(resposta) ? resposta : [];
+      // Na primeira vez, abre a aba que pede ação.
+      if (!aba) {
+        const tem = (status) => reservas.some((r) => r.status === status);
+        aba = equipe && tem("pendente") ? "aguardando" : !tem("aprovada") && tem("pendente") ? "aguardando" : "confirmadas";
+      }
+      desenhar();
+    } catch (erro) {
+      corpo.innerHTML = `<tr><td class="res-empty" colspan="5">${esc(erro.message || "Não foi possível carregar as reservas.")}</td></tr>`;
+    }
+  }
+
+  $("res-abas").addEventListener("click", (evento) => {
+    const botao = evento.target.closest("[data-aba]");
+    if (!botao) return;
+    aba = botao.dataset.aba;
+    desenhar();
+  });
+
+  if (!equipe) $("res-titulo").textContent = "Minhas reservas";
+
+  const salvo = new URLSearchParams(location.search).get("salvo");
+  const MENSAGENS = {
+    confirmada: "Reserva confirmada. No dia, use “Entregar agora”.",
+    pedido: "Pedido enviado. Aguarde a aprovação da equipe.",
+    registrado: "Pedido enviado. Aguarde a aprovação da equipe.",
+  };
+  if (MENSAGENS[salvo]) {
+    aviso(MENSAGENS[salvo]);
+    if (salvo === "confirmada") aba = "confirmadas";
+    else aba = "aguardando";
+    history.replaceState(null, "", location.pathname);
+  }
+  carregar();
 })();

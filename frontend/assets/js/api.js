@@ -87,7 +87,7 @@ const normalizarEmprestimo = (emprestimo = {}) => {
       retirada: emprestimo.data_emprestimo,
       prevista,
       devolvida,
-      responsavelDevolucao: item.usuario_devolucao ?? item.usuario_recebeu ?? emprestimo.usuario_devolucao ?? emprestimo.usuario_recebeu ?? "—",
+      responsavelDevolucao: item.recebido_por ?? item.usuario_devolucao ?? item.usuario_recebeu ?? emprestimo.usuario_devolucao ?? emprestimo.usuario_recebeu ?? "—",
       condicaoDevolucao,
       registradoPor: emprestimo.usuario_responsavel || emprestimo.usuario_nome || "—",
       observacoes: emprestimo.observacoes || "",
