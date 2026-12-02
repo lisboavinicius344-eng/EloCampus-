@@ -243,6 +243,14 @@ button.btn, a.btn { min-height: 44px; line-height: 1.25; white-space: normal; }
   background: rgba(251, 113, 133, .12);
   color: #fda4af;
 }
+.categorias-table .api-code {
+  display: inline-flex;
+  align-items: center;
+  white-space: nowrap;
+  word-break: keep-all;
+  overflow-wrap: normal;
+  min-width: max-content;
+}
 .setores-table .setor-quantidade {
   color: var(--cyan, #67c9d0);
   font-weight: 800;
@@ -330,16 +338,19 @@ button.btn, a.btn { min-height: 44px; line-height: 1.25; white-space: normal; }
     content: none;
   }
   body[data-pagina="categorias"] .categorias-table td:first-child .api-code {
-    display: flex;
+    display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 100%;
+    width: auto;
     min-height: 2.25rem;
     box-sizing: border-box;
     padding: .25rem .65rem;
     border-radius: .7rem;
     font-size: 1.05rem;
     line-height: 1;
+    white-space: nowrap;
+    word-break: keep-all;
+    overflow-wrap: normal;
   }
   body[data-pagina="categorias"] .categorias-table td::before {
     content: attr(data-label);
