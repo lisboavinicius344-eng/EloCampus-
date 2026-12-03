@@ -78,6 +78,18 @@
     });
   }
 
+  function alternarDocumentos(item, linha) {
+    const anterior = [...tbody.querySelectorAll("tr[data-documentos-para]")].find((el) => el.dataset.documentosPara === String(item.id));
+    if (anterior) { anterior.remove(); return; }
+    tbody.querySelectorAll("tr[data-documentos-para]").forEach((el) => el.remove());
+    const detalhe = document.createElement("tr");
+    detalhe.dataset.documentosPara = String(item.id);
+    const celulaDetalhe = document.createElement("td"); celulaDetalhe.colSpan = mostrarIds ? 8 : 7;
+    celulaDetalhe.innerHTML = typeof ELODocumentos !== "undefined" ? ELODocumentos.painelMarkup({ registroTipo: "solicitante", registroId: item.id, permitirUpload: true }) : '<span class="muted">Integração de documentos indisponível.</span>';
+    detalhe.appendChild(celulaDetalhe); linha.after(detalhe);
+    const painel = detalhe.querySelector("[data-documents-panel]"); if (painel && typeof ELODocumentos !== "undefined") ELODocumentos.prepararPainel(painel);
+  }
+
   function renderizar() {
     const filtrados = listaFiltrada();
     tbody.replaceChildren();
@@ -118,6 +130,7 @@
       const acoes = document.createElement("td");
       const agrupador = elemento("div", undefined, "solicitante-actions");
       agrupador.appendChild(botaoAcao("Editar", "", () => iniciarEdicao(item)));
+      agrupador.appendChild(botaoAcao("Documentos", "", () => alternarDocumentos(item, linha)));
       if (ativo) agrupador.appendChild(botaoAcao("Desativar", "", () => desativar(item)));
       else agrupador.appendChild(botaoAcao("Reativar", "btn-primary", () => reativar(item)));
       acoes.appendChild(agrupador);

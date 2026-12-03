@@ -4,29 +4,48 @@
   const esc = (value) => String(value ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
   const params = new URLSearchParams(location.search);
   const token = params.get("token") || params.get("t");
+  const statusKey = (value) => String(value || "").toLowerCase().replace(/[\s-]+/g, "_");
+  const statusLabel = (value) => ({ pendente: "Pendente", aguardando_assinatura: "Aguardando assinatura", assinado: "Assinado", expirado: "Expirado", cancelado: "Cancelado", revogado: "Revogado" }[statusKey(value)] || value || "Não informado");
   const msg = (text, type = "info") => { const el = $("termo-mensagem"); el.hidden = false; el.className = `alert alert-${type}`; el.textContent = text; };
   const formatar = (value) => value ? new Date(value).toLocaleString("pt-BR") : "—";
-  const status = (value) => ({ aguardando_assinatura: "Aguardando assinatura", pendente: "Pendente", assinado: "Assinado", expirado: "Expirado", cancelado: "Cancelado" }[String(value || "").toLowerCase()] || value || "Não informado");
-  const erroApi = (error) => error?.status === 404 || error?.status === 405 ? "Este link ainda não está ativo no servidor ou o termo não foi disponibilizado." : (error?.message || "Não foi possível carregar o termo.");
+  const erroApi = (error) => {
+    if (error?.status === 401 || error?.status === 403) return "Este link não está autorizado ou já não é válido.";
+    if (error?.status === 404) return "Link inválido, expirado ou revogado. Solicite um novo link à equipe responsável.";
+    if (error?.status === 409) return error.message || "Este termo já foi assinado ou não aceita esta operação.";
+    if (error?.status === 405) return "A assinatura ainda não está habilitada no servidor.";
+    return error?.message || "Não foi possível comunicar com o servidor.";
+  };
 
-  function render(termo) {
-    $("termo-intro").textContent = "Confira os dados abaixo antes de manifestar sua concordância.";
+  function render(termo, mensagem = "") {
+    const key = statusKey(termo.status || termo.situacao);
+    $("termo-intro").textContent = mensagem || "Confira os dados abaixo antes de manifestar sua concordância.";
     const resumo = $("termo-resumo"); resumo.hidden = false;
-    const campos = [["Solicitante", termo.solicitante_nome || termo.solicitante?.nome], ["Empréstimo", termo.emprestimo_id], ["Gerado em", formatar(termo.gerado_em || termo.criado_em)], ["Situação", status(termo.status || termo.situacao)]];
-    resumo.innerHTML = campos.filter(([,v]) => v !== undefined && v !== null && v !== "").map(([label, value]) => `<div><dt>${esc(label)}</dt><dd>${esc(value)}</dd></div>`).join("");
+    const solicitante = termo.solicitante_nome || termo.solicitante?.nome;
+    const campos = [["Solicitante", solicitante], ["Empréstimo", termo.emprestimo_id || termo.emprestimo?.id], ["Equipamento", termo.equipamento_nome || termo.equipamento?.nome], ["Gerado em", formatar(termo.gerado_em || termo.criado_em)], ["Atualizado em", formatar(termo.atualizado_em)], ["Situação", statusLabel(key)], ["Assinado em", formatar(termo.assinado_em)]];
+    resumo.innerHTML = campos.filter(([,v]) => v !== undefined && v !== null && v !== "" && v !== "—").map(([label, value]) => `<div><dt>${esc(label)}</dt><dd>${esc(value)}</dd></div>`).join("");
     const url = termo.url || termo.documento_url || termo.visualizacao_url;
     if (url) { $("termo-documento").hidden = false; $("termo-abrir").href = url; $("termo-abrir").hidden = false; }
-    if (String(termo.status || termo.situacao).toLowerCase() === "assinado") { msg("Este termo já foi assinado. A cópia assinada permanece disponível pelo documento fornecido pelo servidor.", "ok"); return; }
-    $("termo-form").hidden = false;
+    const indisponivel = ["assinado", "cancelado", "expirado", "revogado"].includes(key);
+    const form = $("termo-form");
+    form.hidden = indisponivel || key === "";
+    if (key === "assinado") msg("Assinatura confirmada pelo servidor. Este termo não aceita nova manifestação.", "ok");
+    else if (["cancelado", "expirado", "revogado"].includes(key)) msg(`Este termo está ${statusLabel(key).toLowerCase()} e não pode ser assinado.`, "error");
+    else if (mensagem) msg(mensagem, "ok");
   }
 
   $("termo-form").addEventListener("submit", async (event) => {
-    event.preventDefault(); if (!$("termo-concordo").checked) return;
-    const button = event.currentTarget.querySelector("button"); button.disabled = true; button.textContent = "Registrando…";
-    try { await ELO.assinarTermo(token, true); msg("Sua concordância foi enviada ao serviço de assinatura. Aguarde a confirmação do processamento.", "ok"); event.currentTarget.hidden = true; }
-    catch (error) { msg(erroApi(error), "error"); button.disabled = false; button.textContent = "Manifestar concordância"; }
+    event.preventDefault(); if (!$('termo-concordo').checked || !token) return;
+    const button = event.currentTarget.querySelector("button"); button.disabled = true; button.textContent = "Confirmando…";
+    try {
+      const resposta = await ELO.assinarTermo(token, true);
+      const confirmado = resposta?.termo || resposta;
+      const key = statusKey(confirmado?.status || confirmado?.situacao);
+      if (!confirmado || !key) throw new Error("O servidor não retornou o estado confirmado do termo.");
+      render(confirmado, key === "assinado" ? "" : "A manifestação foi recebida e o servidor retornou o estado atual do termo.");
+      if (key !== "assinado") { msg(`Manifestação recebida, mas o estado definitivo retornado é “${statusLabel(key)}”.`, "info"); }
+    } catch (error) { msg(erroApi(error), "error"); button.disabled = false; button.textContent = "Manifestar concordância"; }
   });
 
-  if (!token) { $("termo-intro").textContent = "O link de assinatura está incompleto."; msg("Solicite um novo link à equipe responsável.", "error"); return; }
-  ELO.consultarTermoAssinatura(token).then(render).catch((error) => { $("termo-intro").textContent = "Não foi possível carregar o documento."; msg(erroApi(error), "error"); });
+  if (!token) { $("termo-intro").textContent = "O link de assinatura está incompleto."; msg("Solicite um novo link à equipe responsável.", "error"); }
+  else ELO.consultarTermoAssinatura(token).then((termo) => render(termo)).catch((error) => { $("termo-intro").textContent = "Não foi possível carregar o documento."; msg(erroApi(error), "error"); });
 })();
