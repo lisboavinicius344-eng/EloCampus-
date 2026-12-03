@@ -425,4 +425,28 @@ const ELO = {
   reativarUsuario: (id) => requisitar(`/usuarios/${encodeURIComponent(id)}/reativar`, { metodo: "PATCH" }),
   // Troca o tipo (perfil) de uma conta da equipe. Contrato assumido: PATCH /usuarios/{id}/papel com { papel }.
   alterarPapelUsuario: (id, papel) => requisitar(`/usuarios/${encodeURIComponent(id)}/papel`, { metodo: "PATCH", corpo: { papel: String(papel || "").trim().toLowerCase() } }),
+  // Documentos são armazenados pelo serviço externo (ex.: MinIO); o frontend só envia metadados e arquivo à API.
+  documentosRegistro: async (tipo, id) => {
+    const resposta = await requisitar(`/documentos?tipo_registro=${encodeURIComponent(String(tipo))}&registro_id=${encodeURIComponent(String(id))}`);
+    if (Array.isArray(resposta)) return resposta;
+    return Array.isArray(resposta?.documentos) ? resposta.documentos : Array.isArray(resposta?.arquivos) ? resposta.arquivos : [];
+  },
+  enviarDocumento: async (tipo, id, formData) => {
+    if (!(formData instanceof FormData)) throw new Error("Selecione um arquivo para enviar.");
+    formData.append("tipo_registro", String(tipo));
+    formData.append("registro_id", String(id));
+    return requisitar("/documentos", { metodo: "POST", corpo: formData });
+  },
+  documento: (id) => requisitar(`/documentos/${encodeURIComponent(String(id))}`),
+  termoEmprestimo: async (id) => {
+    const resposta = await requisitar(`/emprestimos/${encodeURIComponent(String(id))}/termo`);
+    return resposta?.termo || resposta;
+  },
+  gerarTermoEmprestimo: (id) => requisitar(`/emprestimos/${encodeURIComponent(String(id))}/termo/gerar`, { metodo: "POST" }),
+  enviarTermoParaAssinatura: (id) => requisitar(`/emprestimos/${encodeURIComponent(String(id))}/termo/enviar-assinatura`, { metodo: "POST" }),
+  consultarTermoAssinatura: async (token) => {
+    const resposta = await requisitar(`/termos/assinatura/${encodeURIComponent(String(token))}`, { semAutenticacao: true, naoRedirecionar401: true });
+    return resposta?.termo || resposta;
+  },
+  assinarTermo: (token, concorda) => requisitar(`/termos/assinatura/${encodeURIComponent(String(token))}/assinar`, { metodo: "POST", semAutenticacao: true, naoRedirecionar401: true, corpo: { concorda: Boolean(concorda) } }),
 };

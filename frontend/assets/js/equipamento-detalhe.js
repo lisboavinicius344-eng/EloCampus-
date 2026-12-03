@@ -72,6 +72,11 @@
       <h3>Histórico deste equipamento</h3>
       <div class="historico-equipamento-lista" id="historico-equipamento-lista"></div>
     </section>`;
+    if (typeof ELODocumentos !== "undefined") {
+      box.insertAdjacentHTML("beforeend", ELODocumentos.painelMarkup({ registroTipo: "equipamento", registroId: e.id ?? id, permitirUpload: true }));
+      const documentos = box.querySelector("[data-documents-panel]");
+      if (documentos) ELODocumentos.prepararPainel(documentos);
+    }
 
     $("qr-equipamento-img")?.addEventListener("error", () => {
       $("qr-equipamento-img").hidden = true;

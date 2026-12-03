@@ -81,6 +81,14 @@
       if (l.observacoes) eventos.push(["dot-cyan", "Observação do empréstimo", esc(l.observacoes)]);
       if (l.observacoesDevolucao) eventos.push(["dot-pink", "Observação da devolução", esc(l.observacoesDevolucao)]);
       timeline.innerHTML = eventos.map(([dot, titulo, detalhe]) => `<li><span class="dot ${dot}"></span><div><strong>${titulo}</strong><div class="muted">${detalhe}</div></div></li>`).join("");
+      const detalhes = document.querySelector('aside.card[aria-label="Detalhe do empréstimo"]');
+      let documentos = detalhes?.querySelector("[data-documents-panel]");
+      if (documentos) documentos.remove();
+      if (l && typeof ELODocumentos !== "undefined") {
+        detalhes?.insertAdjacentHTML("beforeend", ELODocumentos.painelMarkup({ registroTipo: "emprestimo", registroId: l.emprestimoId, permitirUpload: !usuarioFinal }));
+        documentos = detalhes?.querySelector("[data-documents-panel]");
+        if (documentos) ELODocumentos.prepararPainel(documentos);
+      }
       const link = $("detalhe-devolver");
       if (usuarioFinal) {
         link.removeAttribute("href");
