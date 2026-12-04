@@ -4,7 +4,7 @@
   const esc = (value) => typeof EloUtil !== "undefined" ? EloUtil.esc(value ?? "") : String(value ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
   const fmt = (value) => value ? new Date(value).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }) : "—";
   const tipoLabel = (value) => ({ termo_responsabilidade: "Termo de responsabilidade", comprovante: "Comprovante", fotografia: "Fotografia", nota_fiscal: "Nota fiscal", outro: "Outro" }[String(value || "").toLowerCase()] || value || "Documento");
-  const termoLabel = (value) => ({ pendente: "Pendente", aguardando_assinatura: "Aguardando assinatura", assinado: "Assinado", cancelado: "Cancelado", expirado: "Expirado" }[String(value || "").toLowerCase()] || value || "Não gerado");
+  const termoLabel = (value) => ({ pendente: "Pendente", aguardando_assinatura: "Aguardando assinatura", assinado: "Assinado", aprovado: "Aprovado", cancelado: "Cancelado", expirado: "Expirado" }[String(value || "").toLowerCase()] || value || "Não gerado");
   const statusKey = (value) => String(value || "").toLowerCase().replace(/[\s-]+/g, "_");
   const MAX_BYTES = Number(window.ELO_DOCUMENT_MAX_BYTES || 10 * 1024 * 1024);
   const TIPOS_ACEITOS = new Set(["application/pdf", "image/jpeg", "image/png", "image/webp"]);
@@ -59,8 +59,9 @@
     area.hidden = false;
     const key = statusKey(termo.status || termo.situacao);
     const statusEl = area.querySelector("[data-term-status]"); statusEl.textContent = termoLabel(key); statusEl.dataset.status = key;
-    statusEl.className = `badge ${key === "assinado" ? "badge-ok" : key === "aguardando_assinatura" ? "badge-loan" : key === "cancelado" || key === "expirado" ? "badge-late" : "badge-off"}`;
-    area.querySelector("[data-term-date]").textContent = termo.assinado_em ? `Assinado em ${fmt(termo.assinado_em)}` : termo.gerado_em || termo.criado_em ? `Gerado em ${fmt(termo.gerado_em || termo.criado_em)}` : termo.atualizado_em ? `Atualizado em ${fmt(termo.atualizado_em)}` : "";
+    statusEl.className = `badge ${key === "assinado" || key === "aprovado" ? "badge-ok" : key === "aguardando_assinatura" ? "badge-loan" : key === "cancelado" || key === "expirado" ? "badge-late" : "badge-off"}`;
+    area.querySelector("[data-term-date]").textContent = termo.assinado_em ? `Assinado em ${fmt(termo.assinado_em)}` : termo.aprovado_em ? `Aprovado em ${fmt(termo.aprovado_em)}` : termo.gerado_em || termo.criado_em ? `Gerado em ${fmt(termo.gerado_em || termo.criado_em)}` : termo.atualizado_em ? `Atualizado em ${fmt(termo.atualizado_em)}` : "";
+    area.querySelector("[data-term-approval]").textContent = termo.aprovado || termo.termo_aprovado || termo.aprovado_em ? "Aprovação registrada e vinculada a este empréstimo." : "A aprovação será registrada junto da assinatura no momento da operação.";
     const link = area.querySelector("[data-term-link]"), url = termo.url || termo.documento_url || termo.download_url;
     link.hidden = !url; if (url) link.href = url;
     const assinar = area.querySelector("[data-sign-link]"), assinatura = termo.assinatura_url || termo.link_assinatura;
@@ -73,7 +74,7 @@
   function incluirTermo(painel) {
     if (painel.dataset.registroTipo !== "emprestimo") return;
     const termo = document.createElement("div"); termo.className = "term-panel"; termo.dataset.termPanel = "";
-    termo.innerHTML = `<div><span class="panel-kicker">ASSINATURA</span><h4>Termo de responsabilidade</h4><p class="muted" data-term-date></p></div><div class="term-actions"><span class="badge badge-off" data-term-status>Consultando…</span><a class="btn btn-line btn-sm" data-term-link target="_blank" rel="noopener" download hidden>Baixar assinado</a><a class="btn btn-primary btn-sm" data-sign-link target="_blank" rel="noopener" hidden>Abrir assinatura</a><button class="btn btn-line btn-sm" type="button" data-term-generate>Gerar termo</button><button class="btn btn-primary btn-sm" type="button" data-term-send>Enviar link</button></div>`;
+    termo.innerHTML = `<div><span class="panel-kicker">TERMO DE COMPROMISSO</span><h4>Termo acessível e vinculado ao empréstimo</h4><p class="muted" data-term-date></p><p class="term-approval-note" data-term-approval></p></div><div class="term-actions"><span class="badge badge-off" data-term-status>Consultando…</span><a class="btn btn-line btn-sm" data-term-link target="_blank" rel="noopener" download hidden>Visualizar / baixar termo</a><a class="btn btn-primary btn-sm" data-sign-link target="_blank" rel="noopener" hidden>Abrir assinatura</a><button class="btn btn-line btn-sm" type="button" data-term-generate>Gerar termo</button><button class="btn btn-primary btn-sm" type="button" data-term-send>Enviar link</button></div>`;
     painel.appendChild(termo);
   }
 

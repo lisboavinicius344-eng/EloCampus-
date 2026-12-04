@@ -231,6 +231,8 @@ const ELO = {
       equipamentos: (dados.equipamentos || []).map(Number),
       data_prevista_devolucao: prazo.toISOString(),
       observacoes: [dados.finalidade, dados.observacoes].filter(Boolean).join(" — ") || null,
+      assinatura: dados.assinatura || null,
+      termo_aprovado: dados.termoAprovado !== false,
     } });
   },
   registrarDevolucao: async (dados) => {
@@ -286,6 +288,8 @@ const ELO = {
             metodo: "PATCH",
             corpo: {
               estado_na_devolucao: estadoDevolucao,
+              assinatura: dados.assinatura || null,
+              termo_aprovado: dados.termoAprovado !== false,
               observacoes: [dados.observacoes, dados.acessoriosConferidos ? "Acessórios conferidos" : "", dados.equipamentoConferido ? "Equipamento conferido" : "", dados.assinaturaRecebida ? "Assinatura recebida" : ""].filter(Boolean).join("; ") || null,
             },
           });

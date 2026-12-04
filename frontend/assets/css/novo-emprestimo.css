@@ -348,8 +348,9 @@ body[data-pagina="emprestimos"] .summary { min-width:0; align-self:stretch; }
 .novo-emprestimo-page .etapa { display: grid; gap: 1rem; }
 .novo-emprestimo-page .etapa h2, .novo-emprestimo-page .etapa p { margin: 0; }
 .novo-emprestimo-page .lista-itens { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); align-content: start; gap: .6rem; }
-.novo-emprestimo-page .equipamentos-paginacao { grid-column: 1 / -1; display:flex; align-items:center; justify-content:center; gap:.75rem; padding-top:.5rem; }
-.novo-emprestimo-page .equipamentos-paginacao span { min-width:8rem; text-align:center; color:var(--text-2); font-size:.9rem; }
+.novo-emprestimo-page .equipamentos-paginacao { grid-column: 1 / -1; display:grid; grid-template-columns:7rem minmax(11rem,1fr) 7rem; align-items:center; justify-content:center; gap:1rem; min-height:3.25rem; padding-top:.5rem; }
+.novo-emprestimo-page .equipamentos-paginacao label { display:flex; align-items:center; justify-content:center; gap:.4rem; color:var(--text-2); font-size:.9rem; }
+.novo-emprestimo-page .equipamentos-paginacao select { width:9rem; min-height:2.35rem; padding:.35rem .55rem; }
 .novo-emprestimo-page .equipamentos-paginacao .btn { min-width:6rem; }
 .novo-emprestimo-page .item-opcao { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: .8rem; padding: .8rem 1rem; border: 2px solid transparent; border-radius: 14px; background: var(--surface-2); cursor: pointer; }
 .novo-emprestimo-page .item-opcao.marcado { border-color: var(--cyan); }
@@ -368,6 +369,8 @@ body[data-pagina="emprestimos"] .summary { min-width:0; align-self:stretch; }
 @media (max-width: 560px) {
   .novo-emprestimo-page .resumo div { grid-template-columns: minmax(0, 1fr); gap: .2rem; }
   .novo-emprestimo-page .fluxo-acoes .btn { flex: 1 1 100%; }
-  .novo-emprestimo-page .equipamentos-paginacao { justify-content:space-between; gap:.45rem; }
-  .novo-emprestimo-page .equipamentos-paginacao span { min-width:0; font-size:.82rem; }
+  .novo-emprestimo-page .equipamentos-paginacao { grid-template-columns:1fr 1fr; gap:.5rem; min-height:5.5rem; }
+  .novo-emprestimo-page .equipamentos-paginacao label { grid-column:1 / -1; grid-row:1; }
+  .novo-emprestimo-page .equipamentos-paginacao button:first-child { grid-column:1; grid-row:2; }
+  .novo-emprestimo-page .equipamentos-paginacao button:last-child { grid-column:2; grid-row:2; }
 }

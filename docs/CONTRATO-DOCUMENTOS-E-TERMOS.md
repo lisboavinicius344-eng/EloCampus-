@@ -22,7 +22,7 @@ Documentos podem ser consultados nos detalhes de equipamentos, empréstimos e so
 
 `GET /api/emprestimos/{id}/termo` deve retornar `{ "termo": {...} }` ou o objeto do termo. O objeto deve incluir `status` ou `situacao`, dados do empréstimo/solicitante e, quando aplicável, `url`/`documento_url`/`download_url`, `assinatura_url`/`link_assinatura`, `assinado_em`, `gerado_em`/`criado_em` e `atualizado_em`.
 
-`POST /api/emprestimos/{id}/termo/gerar` deve gerar ou recuperar de modo idempotente o termo baseado no empréstimo. `POST /api/emprestimos/{id}/termo/enviar-assinatura` deve solicitar o envio do link individual por e-mail e retornar a URL ou os dados atualizados do termo. A API deve registrar a notificação e não retornar segredos de serviço.
+`POST /api/emprestimos/{id}/termo/gerar` deve gerar ou recuperar de modo idempotente o termo baseado no empréstimo. O registro operacional de empréstimo deve aceitar `assinatura` (data URL PNG validada) e `termo_aprovado: true`; a API deve guardar a assinatura, vincular o termo ao empréstimo e registrar a aprovação/data. A devolução também deve aceitar esses campos no endpoint de retorno do item. `POST /api/emprestimos/{id}/termo/enviar-assinatura` deve solicitar o envio do link individual por e-mail e retornar a URL ou os dados atualizados do termo. A API deve registrar a notificação e não retornar segredos de serviço.
 
 A interface reconhece `pendente`, `aguardando_assinatura`, `assinado`, `cancelado`, `expirado` e `revogado`. Ações incompatíveis são escondidas: termos assinados não são reenviados, termos cancelados não são gerados novamente pela interface e termos expirados/cancelados/revogados não são abertos para nova assinatura.
 

@@ -192,6 +192,7 @@
     const inputPatrimonio = $("patrimonio");
     const itensContainer = $("itens-devolucao");
     const mensagem = $("mensagem-devolucao");
+    const assinaturaDevolucao = window.ELOAssinatura?.criar("assinatura-devolucao");
     const sessao = typeof obterSessao === "function" ? obterSessao() : null;
     const perfil = String(sessao?.perfil || "").toLowerCase();
     const usuarioFinal = ["aluno", "professor", "servidor"].includes(perfil);
@@ -321,6 +322,7 @@
       ];
       const pendente = conferencias.find(([campo]) => campo && !campo.checked);
       if (pendente) { aviso(mensagem, pendente[1], "error"); pendente[0]?.focus(); return; }
+      if (!assinaturaDevolucao || !assinaturaDevolucao.temConteudo()) return aviso(mensagem, "Registre a assinatura da pessoa que está devolvendo o equipamento.", "error");
       if (!revisar) { mostrarRevisao(selecionados); return; }
       const quantidade = selecionados.length;
       const nomes = selecionados.map((l) => l.equipamento.nome).join(", ");
@@ -338,12 +340,15 @@
           acessoriosConferidos: $("acessorios-conferidos").checked,
           equipamentoConferido: $("equipamento-conferido").checked,
           assinaturaRecebida: $("assinatura-recebida").checked,
+          assinatura: assinaturaDevolucao.valor(),
+          termoAprovado: true,
         });
         registros = (await ELO.emprestimos()).filter(pertenceAoUsuario);
         desenharRecentes(); desenharFila();
         history.replaceState(null, "", location.pathname);
         revisar = false;
         form.reset();
+        assinaturaDevolucao.limpar();
         $("confirmar-devolucao").textContent = "Revisar devolução";
         $("revisao-devolucao")?.remove();
         if (result.falhas?.length) {
