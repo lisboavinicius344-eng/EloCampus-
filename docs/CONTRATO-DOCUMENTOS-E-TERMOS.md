@@ -30,7 +30,7 @@ A interface reconhece `pendente`, `aguardando_assinatura`, `assinado`, `cancelad
 
 `GET /api/termos/assinatura/{token}` é público e deve retornar somente os dados necessários à conferência do termo. O token deve ser aleatório, expirável e revogável.
 
-`POST /api/termos/assinatura/{token}/assinar` recebe `{ "concorda": true }`. A resposta deve retornar o estado confirmado do termo, diretamente ou em `{ "termo": {...} }`. O frontend só apresenta “Assinado” quando essa resposta contém um estado confirmado `assinado`; se o servidor retornar outro estado, a página mostra esse estado sem declarar a operação concluída. O backend deve autenticar/validar o fluxo, registrar data e auditoria conforme a política institucional e impedir repetição incompatível.
+`POST /api/termos/assinatura/{token}/assinar` recebe `{ "concorda": true, "assinatura": "data:image/png;base64,..." }`. O campo `assinatura` contém o traço manuscrito capturado por mouse, toque ou caneta digital; o backend deve validar formato/tamanho, vinculá-lo ao termo e preservar sua integridade junto da auditoria. A resposta deve retornar o estado confirmado do termo, diretamente ou em `{ "termo": {...} }`. O frontend só apresenta “Assinado” quando essa resposta contém um estado confirmado `assinado`; se o servidor retornar outro estado, a página mostra esse estado sem declarar a operação concluída. O backend deve autenticar/validar o fluxo, registrar data e auditoria conforme a política institucional e impedir repetição incompatível.
 
 ## Erros e notificações
 

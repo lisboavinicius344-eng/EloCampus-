@@ -15,6 +15,16 @@
     if (error?.status === 405) return "A assinatura ainda não está habilitada no servidor.";
     return error?.message || "Não foi possível comunicar com o servidor.";
   };
+  const canvas = $("assinatura-canvas");
+  const contexto = canvas?.getContext("2d");
+  let desenhando = false;
+  let possuiAssinatura = false;
+  const ponto = (evento) => { const rect = canvas.getBoundingClientRect(); return { x: (evento.clientX - rect.left) * (canvas.width / rect.width), y: (evento.clientY - rect.top) * (canvas.height / rect.height) }; };
+  const iniciar = (evento) => { if (!contexto) return; evento.preventDefault(); desenhando = true; const p = ponto(evento); contexto.beginPath(); contexto.moveTo(p.x, p.y); };
+  const mover = (evento) => { if (!desenhando || !contexto) return; evento.preventDefault(); const p = ponto(evento); contexto.lineTo(p.x, p.y); contexto.stroke(); possuiAssinatura = true; };
+  const finalizar = () => { desenhando = false; };
+  if (contexto) { contexto.strokeStyle = "#161b33"; contexto.lineWidth = 4; contexto.lineCap = "round"; contexto.lineJoin = "round"; canvas.addEventListener("pointerdown", iniciar); canvas.addEventListener("pointermove", mover); canvas.addEventListener("pointerup", finalizar); canvas.addEventListener("pointercancel", finalizar); }
+  $("assinatura-limpar")?.addEventListener("click", () => { if (!contexto) return; contexto.clearRect(0, 0, canvas.width, canvas.height); possuiAssinatura = false; });
 
   function render(termo, mensagem = "") {
     const key = statusKey(termo.status || termo.situacao);
@@ -35,9 +45,10 @@
 
   $("termo-form").addEventListener("submit", async (event) => {
     event.preventDefault(); if (!$('termo-concordo').checked || !token) return;
+    if (!possuiAssinatura) { msg("Desenhe sua assinatura antes de confirmar.", "error"); return; }
     const button = event.currentTarget.querySelector("button"); button.disabled = true; button.textContent = "Confirmando…";
     try {
-      const resposta = await ELO.assinarTermo(token, true);
+      const resposta = await ELO.assinarTermo(token, true, canvas.toDataURL("image/png"));
       const confirmado = resposta?.termo || resposta;
       const key = statusKey(confirmado?.status || confirmado?.situacao);
       if (!confirmado || !key) throw new Error("O servidor não retornou o estado confirmado do termo.");

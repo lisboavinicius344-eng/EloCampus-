@@ -13,6 +13,7 @@
   const usuarioFinal = ["aluno", "professor", "servidor"].includes(String(sessao.perfil || "").toLowerCase());
   const parametros = new URLSearchParams(location.search);
   const MAXIMO_ITENS = 3;
+  const EQUIPAMENTOS_POR_PAGINA = 8;
   const PRAZO_EMPRESTIMO_DIAS = 15;
   const ANTECEDENCIA_RESERVA_DIAS = 30;
   const DURACAO_RESERVA_DIAS = 7;
@@ -24,6 +25,7 @@
   let pessoa = null;
   const selecionados = new Set();
   const vindosDoLink = new Set();
+  let paginaEquipamentos = 1;
 
   // Aluno e professor só reservam. Links antigos de reserva também vêm para cá.
   const enderecoErrado = tipo === "emprestimo" && (usuarioFinal || parametros.get("tipo") === "reserva");
@@ -60,9 +62,13 @@
     const lista = equipamentos.filter((e) => podeEscolher(e) && (!termo || norm(`${e.nome} ${e.patrimonio}`).includes(termo)));
     // O que a pessoa escolheu no catálogo aparece primeiro.
     lista.sort((a, b) => vindosDoLink.has(String(b.id)) - vindosDoLink.has(String(a.id)) || String(a.nome).localeCompare(String(b.nome), "pt-BR"));
+    const totalPaginas = Math.max(1, Math.ceil(lista.length / EQUIPAMENTOS_POR_PAGINA));
+    paginaEquipamentos = Math.min(paginaEquipamentos, totalPaginas);
+    const inicio = (paginaEquipamentos - 1) * EQUIPAMENTOS_POR_PAGINA;
+    const pagina = lista.slice(inicio, inicio + EQUIPAMENTOS_POR_PAGINA);
     const cheio = selecionados.size >= MAXIMO_ITENS;
-    $("contagem-itens").textContent = `${selecionados.size} de ${MAXIMO_ITENS} escolhido(s). O limite conta o que a pessoa já tem emprestado ou reservado.`;
-    $("lista-itens").innerHTML = lista.length ? lista.map((e) => {
+    $("contagem-itens").textContent = `${selecionados.size} de ${MAXIMO_ITENS} escolhido(s) · ${lista.length} disponível(is)${totalPaginas > 1 ? ` · página ${paginaEquipamentos} de ${totalPaginas}` : ""}. O limite conta o que a pessoa já tem emprestado ou reservado.`;
+    $("lista-itens").innerHTML = lista.length ? pagina.map((e) => {
       const id = String(e.id);
       const marcado = selecionados.has(id);
       const situacao = e.situacao === "emprestado" ? "Emprestado agora" : "Disponível";
@@ -72,6 +78,9 @@
         <span class="pill ${e.situacao === "emprestado" ? "pill-warn" : "pill-ok"}">${situacao}</span>
       </label>`;
     }).join("") : `<p class="muted">${termo ? "Nenhum equipamento encontrado com esse nome ou patrimônio." : "Nenhum equipamento disponível no momento."}</p>`;
+    if (lista.length > EQUIPAMENTOS_POR_PAGINA) {
+      $("lista-itens").insertAdjacentHTML("beforeend", `<nav class="equipamentos-paginacao" aria-label="Paginação de equipamentos"><button class="btn btn-line btn-sm" type="button" data-pagina-equip="anterior" ${paginaEquipamentos === 1 ? "disabled" : ""}>Anterior</button><span aria-live="polite">Página ${paginaEquipamentos} de ${totalPaginas}</span><button class="btn btn-line btn-sm" type="button" data-pagina-equip="proxima" ${paginaEquipamentos === totalPaginas ? "disabled" : ""}>Próxima</button></nav>`);
+    }
   }
 
   const rotuloPessoa = (p) => `${p.nome} · ${p.matricula || p.email || (sessao.master === true ? p.id : "sem e-mail")}`;
@@ -229,6 +238,13 @@
     if (caixa.checked) selecionados.add(caixa.value); else selecionados.delete(caixa.value);
     desenharItens();
   });
+  $("lista-itens").addEventListener("click", (evento) => {
+    const botao = evento.target.closest("[data-pagina-equip]");
+    if (!botao) return;
+    paginaEquipamentos += botao.dataset.paginaEquip === "proxima" ? 1 : -1;
+    desenharItens();
+    $("lista-itens").querySelector("input")?.focus();
+  });
   $("retirada").addEventListener("change", ajustarLimiteDevolucao);
 
   (async () => {
@@ -238,6 +254,7 @@
 
     try {
       equipamentos = await ELO.equipamentos();
+      paginaEquipamentos = 1;
       const iniciais = [...parametros.getAll("equipamentoId"), ...(parametros.get("equipamentos") || "").split(",")].filter(Boolean);
       iniciais.forEach((id) => {
         if (equipamentos.some((e) => String(e.id) === id && podeEscolher(e))) { selecionados.add(id); vindosDoLink.add(id); }

@@ -229,3 +229,22 @@
     flex: 1 1 100%;
   }
 }
+.documentos-detalhe-row > td { padding: 0; background: rgba(10,16,32,.45); }
+.documentos-detalhe-row .documents-panel { margin: 0; padding: 1rem; border-top: 2px solid rgba(34,211,238,.2); }
+.solicitante-list-card { min-width: 0; }
+@media (max-width: 700px) {
+  .solicitantes-table { min-width: 0; display: block; }
+  .solicitantes-table thead { display: none; }
+  .solicitantes-table tbody, .solicitantes-table tr, .solicitantes-table td { display: block; width: 100%; }
+  .solicitantes-table tr:not(.documentos-detalhe-row) { padding: .8rem; border-bottom: 1px solid var(--border); }
+  .solicitantes-table td { padding: .3rem 0; border: 0; }
+  .solicitantes-table td::before { display: block; color: var(--text-2); font-size: .72rem; font-weight: 700; margin-bottom: .1rem; text-transform: uppercase; letter-spacing: .06em; }
+  .solicitantes-table td:nth-child(2)::before { content: "Vínculo"; }
+  .solicitantes-table td:nth-child(3)::before { content: "Matrícula / SIAPE"; }
+  .solicitantes-table td:nth-child(4)::before { content: "Contato"; }
+  .solicitantes-table td:nth-child(5)::before { content: "Conta"; }
+  .solicitantes-table td:nth-child(6)::before { content: "Situação"; }
+  .solicitantes-table td:nth-child(7)::before { content: "Ações"; }
+  .solicitantes-table .solicitante-actions { justify-content: flex-start; flex-wrap: wrap; }
+  .solicitantes-table .solicitante-actions .btn { flex: 1 1 auto; }
+}

@@ -448,5 +448,5 @@ const ELO = {
     const resposta = await requisitar(`/termos/assinatura/${encodeURIComponent(String(token))}`, { semAutenticacao: true, naoRedirecionar401: true });
     return resposta?.termo || resposta;
   },
-  assinarTermo: (token, concorda) => requisitar(`/termos/assinatura/${encodeURIComponent(String(token))}/assinar`, { metodo: "POST", semAutenticacao: true, naoRedirecionar401: true, corpo: { concorda: Boolean(concorda) } }),
+  assinarTermo: (token, concorda, assinatura = null) => requisitar(`/termos/assinatura/${encodeURIComponent(String(token))}/assinar`, { metodo: "POST", semAutenticacao: true, naoRedirecionar401: true, corpo: { concorda: Boolean(concorda), ...(assinatura ? { assinatura } : {}) } }),
 };
