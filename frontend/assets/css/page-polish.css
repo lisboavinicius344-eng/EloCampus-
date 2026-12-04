@@ -843,3 +843,35 @@ form.split .summary button[type="submit"]:focus-visible,
 .danger-zone { margin-top: 1.5rem; border: 1px solid var(--st-late, #fb7185); }
 .danger-zone h2 { color: var(--st-late, #fb7185); margin-top: 0; }
 .danger-zone .alert { margin-top: .85rem; }
+
+/* Painel administrativo: o status em tempo real ocupa sua própria linha.
+   Isso evita que ele fique sobre os atalhos quando a janela está em largura intermediária. */
+@media (min-width: 761px) {
+  .dashboard-page-head {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    grid-template-areas: "copy actions" "status status";
+    align-items: center;
+    gap: 1rem 2rem;
+  }
+  .dashboard-page-head .dashboard-heading-copy { grid-area: copy; }
+  .dashboard-page-head .page-head-actions {
+    grid-area: actions;
+    max-width: 100%;
+    justify-content: flex-end;
+  }
+  .dashboard-page-head .dashboard-live-status {
+    position: static;
+    grid-area: status;
+    justify-self: end;
+    margin-top: .1rem;
+  }
+}
+@media (min-width: 761px) and (max-width: 1120px) {
+  .dashboard-page-head {
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-areas: "copy" "actions" "status";
+  }
+  .dashboard-page-head .page-head-actions { justify-content: flex-start; }
+  .dashboard-page-head .dashboard-live-status { justify-self: start; }
+}
