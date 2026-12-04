@@ -71,7 +71,9 @@ assert.match(read('frontend/assets/js/fluxo-emprestimos.js'), /assinar/);
 assert.match(read('frontend/pages/novo-emprestimo.html'), /data-etapa="assinar"/);
 assert.match(read('frontend/assets/js/fluxo-emprestimos.js'), /Assinar e concluir/);
 assert.match(read('frontend/assets/js/assinatura-campo.js'), /pointerdown/);
-assert.match(read('frontend/pages/devolucoes.html'), /id="assinatura-devolucao"/);
+// A assinatura do termo é só na retirada (decisão da equipe): a devolução não tem quadro.
+assert.doesNotMatch(read('frontend/pages/devolucoes.html'), /assinatura-devolucao|assinatura-campo/);
+assert.doesNotMatch(read('frontend/assets/js/emprestimos-ui.js'), /assinaturaDevolucao|ELOAssinatura/);
 assert.doesNotMatch(read('frontend/pages/devolucoes.html'), /assinatura-recebida|Pessoa assinou o recebimento/);
 assert.doesNotMatch(read('frontend/assets/js/emprestimos-ui.js'), /assinaturaRecebida|assinatura-recebida/);
 assert.match(read('frontend/assets/js/api.js'), /termo_aprovado/);
