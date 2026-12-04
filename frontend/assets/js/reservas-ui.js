@@ -46,6 +46,183 @@
     caixa.textContent = texto;
   }
 
+  // ---------------------------------------------------------------- entrega com assinatura
+  // O texto do termo e se os termos estão ligados. Com eles desligados, a
+  // entrega continua como era: sem quadro de assinatura.
+  let modelo = null;
+
+  async function carregarModelo() {
+    if (modelo) return modelo;
+
+    try {
+      modelo = await requisitar("/termos/modelo");
+    } catch (erro) {
+      // Back sem a rota (versão antiga): segue sem termo. Outro erro, não.
+      if (erro.status !== 404 && erro.status !== 405) throw erro;
+      modelo = { ativos: false };
+    }
+
+    return modelo;
+  }
+
+  const criar = (tag, classe, texto) => {
+    const elemento = document.createElement(tag);
+    if (classe) elemento.className = classe;
+    if (texto !== undefined) elemento.textContent = texto;
+    return elemento;
+  };
+
+  let dialogo = null;
+
+  function montarDialogo() {
+    const d = criar("dialog", "entrega");
+    d.tabIndex = -1;
+    d.setAttribute("aria-labelledby", "entrega-titulo");
+    const corpo = criar("div", "entrega-corpo");
+
+    const titulo = criar("h2", "", "Entregar equipamento");
+    titulo.id = "entrega-titulo";
+    corpo.append(
+      titulo,
+      criar("p", "muted", "Confira com a pessoa, peça para ler o termo e assinar no quadro. Ao concluir, a reserva vira um empréstimo."),
+    );
+
+    const resumo = criar("dl", "entrega-resumo");
+    resumo.dataset.resumo = "";
+    const termo = criar("details", "entrega-termo");
+    termo.open = true;
+    termo.append(criar("summary", "", ""), criar("ol"), criar("p", "entrega-aceite"));
+
+    const campo = criar("fieldset", "signature-field");
+    campo.append(criar("legend", "", "Assinatura de quem recebe"));
+    const quadro = criar("div", "signature-pad-wrap");
+    quadro.id = "assinatura-entrega";
+    campo.append(quadro);
+
+    const erro = criar("div", "alert alert-error");
+    erro.setAttribute("role", "alert");
+    erro.hidden = true;
+    erro.dataset.erro = "";
+
+    const acoes = criar("div", "entrega-acoes");
+    const cancelar = criar("button", "btn btn-line", "Cancelar");
+    cancelar.type = "button";
+    cancelar.dataset.cancelar = "";
+    const concluir = criar("button", "btn btn-primary", "Assinar e entregar");
+    concluir.type = "button";
+    concluir.dataset.concluir = "";
+    acoes.append(cancelar, concluir);
+
+    const rodape = criar("div", "entrega-rodape");
+    rodape.append(erro, acoes);
+
+    corpo.append(resumo, termo, campo, rodape);
+    d.append(corpo);
+    document.body.append(d);
+    return d;
+  }
+
+  function abrirEntrega(r, origem) {
+    dialogo = dialogo || montarDialogo();
+    const d = dialogo;
+    const q = (seletor) => d.querySelector(seletor);
+
+    // Dados da pessoa e do equipamento: sempre como texto, nunca como HTML.
+    q("[data-resumo]").replaceChildren(...[
+      ["Quem recebe", nomeDe(r)],
+      ["Equipamento", nomesDe(r)],
+      ["Devolver até", data(r.data_fim)],
+    ].map(([nome, valor]) => {
+      const linha = criar("div");
+      linha.append(criar("dt", "", nome), criar("dd", "", valor));
+      return linha;
+    }));
+
+    q(".entrega-termo summary").textContent = modelo.titulo || "Termo de responsabilidade";
+    q(".entrega-termo ol").replaceChildren(...(modelo.clausulas || []).map((c) => criar("li", "", c)));
+    q(".entrega-aceite").textContent = modelo.aceite || "";
+
+    const erro = q("[data-erro]");
+    const mostrarErro = (texto) => { erro.hidden = !texto; erro.textContent = texto || ""; };
+    mostrarErro("");
+
+    if (!window.ELOAssinatura) {
+      aviso("O quadro de assinatura não carregou. Atualize a página (Ctrl+F5) e tente de novo.", "error");
+      return;
+    }
+
+    const quadro = window.ELOAssinatura.criar("assinatura-entrega");
+    const concluir = q("[data-concluir]");
+    const cancelar = q("[data-cancelar]");
+    concluir.disabled = false;
+    concluir.textContent = "Assinar e entregar";
+
+    // Cada abertura troca os botões por cópias limpas, sem ouvintes antigos.
+    const novoConcluir = concluir.cloneNode(true);
+    const novoCancelar = cancelar.cloneNode(true);
+    concluir.replaceWith(novoConcluir);
+    cancelar.replaceWith(novoCancelar);
+
+    novoCancelar.addEventListener("click", () => d.close());
+    d.onclose = () => quadro.limpar();
+
+    novoConcluir.addEventListener("click", async () => {
+      if (!quadro.temConteudo()) {
+        mostrarErro("Peça para a pessoa assinar no quadro antes de continuar.");
+        return;
+      }
+
+      mostrarErro("");
+      novoConcluir.disabled = true;
+      novoCancelar.disabled = true;
+      novoConcluir.textContent = "Entregando…";
+
+      try {
+        await ELO.retirarReserva(r.id, { assinatura: quadro.valor() });
+        d.close();
+        aviso("Equipamento entregue e termo assinado guardado. Agora ele aparece em Empréstimos.");
+        await carregar();
+      } catch (falha) {
+        // Nada foi registrado: a pessoa pode assinar de novo e tentar outra vez.
+        mostrarErro(
+          (falha.message || "Não foi possível concluir a entrega.") +
+          (falha.status === 503 ? " A entrega NÃO foi registrada." : "")
+        );
+        novoConcluir.disabled = false;
+        novoCancelar.disabled = false;
+        novoConcluir.textContent = "Assinar e entregar";
+      }
+    });
+
+    d.showModal();
+    // O foco começa na janela, e não no título do termo (que ficaria com um contorno).
+    d.focus({ preventScroll: true });
+    origem.disabled = false;
+  }
+
+  async function entregar(r, botaoOrigem, resumo) {
+    botaoOrigem.disabled = true;
+
+    try {
+      await carregarModelo();
+    } catch (erro) {
+      aviso(erro.message || "Não foi possível preparar a entrega. Tente de novo.", "error");
+      botaoOrigem.disabled = false;
+      return;
+    }
+
+    if (!modelo.ativos) {
+      botaoOrigem.disabled = false;
+
+      if (confirm(`Entregar o equipamento agora? A reserva vira um empréstimo, com devolução até ${data(r.data_fim)}.\n\n${resumo}`)) {
+        executar(botaoOrigem, () => ELO.retirarReserva(r.id, {}), "Equipamento entregue. Agora ele aparece em Empréstimos.");
+      }
+      return;
+    }
+
+    abrirEntrega(r, botaoOrigem);
+  }
+
   async function executar(botao, operacao, sucesso) {
     botao.disabled = true;
     try {
@@ -80,12 +257,8 @@
       });
     }
     if (equipe && r.status === "aprovada") {
-      const entregar = botao("Entregar agora", "btn-primary", (b) => {
-        if (confirm(`Entregar o equipamento agora? A reserva vira um empréstimo, com devolução até ${data(r.data_fim)}.\n\n${resumo}`)) {
-          executar(b, () => ELO.retirarReserva(r.id, {}), "Equipamento entregue. Agora ele aparece em Empréstimos.");
-        }
-      });
-      entregar.disabled = !podeRetirar(r);
+      const botaoEntregar = botao("Entregar agora", "btn-primary", (b) => entregar(r, b, resumo));
+      botaoEntregar.disabled = !podeRetirar(r);
     }
     if (["pendente", "aprovada"].includes(r.status) && !(equipe && r.status === "pendente")) {
       botao(equipe ? "Cancelar" : "Cancelar reserva", "btn-line", (b) => {

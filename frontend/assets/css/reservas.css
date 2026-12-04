@@ -97,3 +97,24 @@
 .reservas-page .tab[aria-selected="true"] { background: linear-gradient(90deg, var(--purple-deep), var(--purple-light)); color: #fff; }
 .reservas-page .pill { display: inline-block; padding: .3rem .7rem; border-radius: 999px; font-size: .78rem; font-weight: 700; white-space: nowrap; }
 @media (max-width: 600px) { .reservas-page #res-abas { border-radius: 18px; } }
+
+/* Janela de entrega: termo, quadro de assinatura e botões. */
+.entrega { width: min(760px, calc(100vw - 2rem)); max-height: calc(100vh - 2rem); padding: 0; overflow: auto; border: 1px solid var(--border); border-radius: 20px; background: var(--surface, #11182b); color: var(--text, #fff); }
+.entrega::backdrop { background: rgba(5, 8, 20, .75); }
+.entrega-corpo { display: grid; gap: 1rem; padding: clamp(1rem, 3vw, 1.6rem); }
+.entrega-corpo h2, .entrega-corpo p { margin: 0; }
+.entrega-resumo { display: grid; margin: 0; }
+.entrega-resumo div { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 1rem; padding: .55rem 0; border-bottom: 1px solid var(--border); }
+.entrega-resumo dt { color: var(--muted); }
+.entrega-resumo dd { margin: 0; overflow-wrap: anywhere; }
+.entrega-termo { padding: .8rem 1rem; border: 1px solid var(--border); border-radius: 14px; background: rgba(139, 92, 246, .05); }
+.entrega-termo summary { font-weight: 700; cursor: pointer; }
+.entrega-termo ol { display: grid; gap: .45rem; margin: .7rem 0 0; padding-left: 1.2rem; font-size: .92rem; line-height: 1.5; }
+.entrega-aceite { margin-top: .8rem !important; font-style: italic; font-size: .92rem; }
+.entrega:focus { outline: none; }
+.entrega-rodape { display: grid; gap: .6rem; position: sticky; bottom: 0; padding: .6rem 0; background: var(--surface, #11182b); }
+.entrega-acoes { display: flex; justify-content: flex-end; gap: .7rem; flex-wrap: wrap; }
+@media (max-width: 560px) {
+  .entrega-resumo div { grid-template-columns: minmax(0, 1fr); gap: .15rem; }
+  .entrega-acoes .btn { flex: 1 1 100%; }
+}

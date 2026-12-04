@@ -11,7 +11,7 @@
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../assets/css/emprestimos.css?v=2026.11.26.5">
   <link rel="stylesheet" href="../assets/css/style.css?v=2026.11.18.3">
-  <link rel="stylesheet" href="../assets/css/novo-emprestimo.css?v=2026.12.04.4">
+  <link rel="stylesheet" href="../assets/css/novo-emprestimo.css?v=2026.12.04.7">
   <link rel="stylesheet" href="../assets/css/layout.css?v=2026.12.02.5">
   <link rel="stylesheet" href="../assets/css/salz-bridge.css?v=2026.11.18.3">
   <link rel="stylesheet" href="../assets/css/page-polish.css?v=2026.11.26.5">
@@ -86,9 +86,8 @@
 
           <section class="etapa" data-etapa="assinar" hidden>
             <h2>Assine o termo de compromisso</h2>
-            <div class="term-copy" aria-label="Arquivo do termo de compromisso">
-              <strong>Arquivo do termo de compromisso</strong>
-              <p>O termo oficial é um arquivo fornecido pelo servidor. Leia o documento exibido nesta etapa ou abra-o em uma nova guia antes de assinar; o sistema não gera texto ou PDF no navegador.</p>
+            <div class="term-copy" id="termo-texto" aria-label="Texto do termo de responsabilidade">
+              <p class="muted">Carregando o texto do termo…</p>
             </div>
             <fieldset class="signature-field" id="assinatura-emprestimo-field">
               <legend>Assinatura presencial</legend>
@@ -114,6 +113,6 @@
   <script src="../assets/js/api.js?v=2026.12.04.2"></script>
   <script src="../assets/js/assinatura-campo.js?v=2026.12.04.2"></script>
   <script src="../assets/js/salz-actions.js?v=2026.11.18.3"></script>
-  <script src="../assets/js/fluxo-emprestimos.js?v=2026.12.04.4"></script>
+  <script src="../assets/js/fluxo-emprestimos.js?v=2026.12.04.7"></script>
 </body>
 </html>
