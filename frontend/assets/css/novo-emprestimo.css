@@ -348,10 +348,16 @@ body[data-pagina="emprestimos"] .summary { min-width:0; align-self:stretch; }
 .novo-emprestimo-page .etapa { display: grid; gap: 1rem; }
 .novo-emprestimo-page .etapa h2, .novo-emprestimo-page .etapa p { margin: 0; }
 .novo-emprestimo-page .lista-itens { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 320px), 1fr)); align-content: start; gap: .6rem; }
-.novo-emprestimo-page .equipamentos-paginacao { grid-column: 1 / -1; display:grid; grid-template-columns:7rem minmax(11rem,1fr) 7rem; align-items:center; justify-content:center; gap:1rem; min-height:3.25rem; padding-top:.5rem; }
-.novo-emprestimo-page .equipamentos-paginacao label { display:flex; align-items:center; justify-content:center; gap:.4rem; color:var(--text-2); font-size:.9rem; }
-.novo-emprestimo-page .equipamentos-paginacao select { width:9rem; min-height:2.35rem; padding:.35rem .55rem; }
-.novo-emprestimo-page .equipamentos-paginacao .btn { min-width:6rem; }
+.novo-emprestimo-page .equipamentos-paginacao { grid-column:1 / -1; display:grid; grid-template-columns:minmax(7rem,1fr) auto minmax(7rem,1fr); align-items:center; gap:1rem; width:100%; min-height:3.25rem; padding-top:.5rem; }
+.novo-emprestimo-page .equipamentos-paginacao label { display:flex; align-items:center; justify-content:center; gap:.4rem; color:var(--text-2); font-size:.9rem; white-space:nowrap; }
+.novo-emprestimo-page .equipamentos-paginacao .page-number { width:4.5rem; min-height:2.35rem; text-align:center; }
+.novo-emprestimo-page .equipamentos-paginacao .btn { width:7rem; min-width:7rem; }
+.novo-emprestimo-page .equipamentos-paginacao .btn:first-child { justify-self:start; }
+.novo-emprestimo-page .equipamentos-paginacao .btn:last-child { justify-self:end; }
+.novo-emprestimo-page [data-etapa="pessoa"] > .field,
+.novo-emprestimo-page [data-etapa="pessoa"] > .pessoa-digitada { width:min(100%, 620px); margin-inline:auto; }
+.novo-emprestimo-page [data-etapa="pessoa"] { text-align:center; }
+.novo-emprestimo-page [data-etapa="pessoa"] #solicitante { text-align:center; }
 .novo-emprestimo-page .item-opcao { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: .8rem; padding: .8rem 1rem; border: 2px solid transparent; border-radius: 14px; background: var(--surface-2); cursor: pointer; }
 .novo-emprestimo-page .item-opcao.marcado { border-color: var(--cyan); }
 .novo-emprestimo-page .item-opcao input { width: 20px; height: 20px; }
@@ -369,10 +375,8 @@ body[data-pagina="emprestimos"] .summary { min-width:0; align-self:stretch; }
 @media (max-width: 560px) {
   .novo-emprestimo-page .resumo div { grid-template-columns: minmax(0, 1fr); gap: .2rem; }
   .novo-emprestimo-page .fluxo-acoes .btn { flex: 1 1 100%; }
-  .novo-emprestimo-page .equipamentos-paginacao { grid-template-columns:1fr 1fr; gap:.5rem; min-height:5.5rem; }
-  .novo-emprestimo-page .equipamentos-paginacao label { grid-column:1 / -1; grid-row:1; }
-  .novo-emprestimo-page .equipamentos-paginacao button:first-child { grid-column:1; grid-row:2; }
-  .novo-emprestimo-page .equipamentos-paginacao button:last-child { grid-column:2; grid-row:2; }
+  .novo-emprestimo-page .equipamentos-paginacao { grid-template-columns:1fr auto 1fr; gap:.5rem; min-height:4.25rem; }
+  .novo-emprestimo-page .equipamentos-paginacao .btn { width:6.5rem; min-width:6.5rem; }
 }
 
 .novo-emprestimo-page .term-copy{line-height:1.55;padding:1rem 1.1rem;border:1px solid var(--border);border-radius:14px;background:var(--surface-2)}.novo-emprestimo-page .term-copy strong{display:block;margin-bottom:.4rem}.novo-emprestimo-page .term-copy p{margin:0}.novo-emprestimo-page .assinatura-alternativa{margin:0}

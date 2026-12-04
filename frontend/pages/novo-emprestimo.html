@@ -39,10 +39,9 @@
             <h2>Quem vai usar?</h2>
             <div class="field">
               <label for="solicitante">Nome, matrícula ou e-mail</label>
-              <input class="input input-block" id="solicitante" type="search" list="lista-solicitantes" autocomplete="off" placeholder="Comece a digitar e escolha na lista">
-              <datalist id="lista-solicitantes"></datalist>
+              <input class="input input-block" id="solicitante" type="search" autocomplete="off" placeholder="Digite o nome, matrícula ou e-mail completo">
             </div>
-            <p id="pessoa-escolhida" class="muted" aria-live="polite"></p>
+            <p id="pessoa-escolhida" class="muted pessoa-digitada" aria-live="polite">Digite os dados do solicitante para localizar o cadastro.</p>
           </section>
 
           <section class="etapa" data-etapa="itens" hidden>
@@ -88,7 +87,7 @@
             <h2>Assine o termo de compromisso</h2>
             <div class="term-copy" aria-label="Arquivo do termo de compromisso">
               <strong>Arquivo do termo de compromisso</strong>
-              <p>O termo oficial é um arquivo fornecido pelo servidor. Leia o documento exibido nesta etapa ou abra-o em uma nova guia antes de assinar; o sistema não gera texto ou PDF no navegador.</p>
+              <p>O termo oficial é um arquivo fornecido pelo servidor para leitura. O sistema não usa texto fixo nem gera PDF no navegador.</p>
             </div>
             <fieldset class="signature-field" id="assinatura-emprestimo-field">
               <legend>Assinatura presencial</legend>

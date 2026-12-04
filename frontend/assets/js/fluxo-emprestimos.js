@@ -96,7 +96,7 @@
       : null;
     $("pessoa-escolhida").textContent = pessoa
       ? `Selecionado: ${rotuloPessoa(pessoa)}${pessoa.tipo ? ` (${pessoa.tipo})` : ""}`
-      : termo ? "Escolha uma pessoa da lista." : "A pessoa precisa estar cadastrada em Solicitantes.";
+      : termo ? "Nenhum cadastro único corresponde ao texto digitado. Confira o nome, matrícula ou e-mail." : "Digite uma pessoa cadastrada em Solicitantes.";
   }
 
   function definirDatas() {
@@ -275,7 +275,6 @@
     if (usuarioFinal) return;
     try {
       pessoas = (await ELO.solicitantes()).filter((p) => p.ativo !== false);
-      $("lista-solicitantes").replaceChildren(...pessoas.map((p) => new Option(rotuloPessoa(p), rotuloPessoa(p))));
       const nome = parametros.get("matricula") || parametros.get("nome");
       if (nome) $("solicitante").value = nome;
       escolherPessoa();

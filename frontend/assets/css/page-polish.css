@@ -759,6 +759,28 @@ form.split .summary button[type="submit"]:focus-visible,
   .nav a { transition: none; }
 }
 
+/* Paginação única: Anterior | página editável de total | Próxima. */
+.lista-paginacao {
+  display: grid;
+  grid-template-columns: minmax(7rem, 1fr) auto minmax(7rem, 1fr);
+  align-items: center;
+  gap: 1rem;
+  width: 100%;
+  min-height: 4rem;
+  padding: .85rem 0 0;
+  border-top: 1px solid var(--border);
+  margin-top: .75rem;
+}
+.lista-paginacao label { display:flex; align-items:center; justify-content:center; gap:.4rem; white-space:nowrap; color:var(--text-2); font-size:.9rem; }
+.lista-paginacao .page-number { width:4.5rem; min-height:2.35rem; text-align:center; }
+.lista-paginacao .btn { width:7rem; min-width:7rem; }
+.lista-paginacao .btn:first-child { justify-self:start; }
+.lista-paginacao .btn:last-child { justify-self:end; }
+@media(max-width:560px) {
+  .lista-paginacao { grid-template-columns:1fr auto 1fr; gap:.5rem; }
+  .lista-paginacao .btn { width:6.5rem; min-width:6.5rem; }
+}
+
 .nav a[data-fluxo="emprestimo"]:hover,
 .nav a[data-fluxo="emprestimo"].is-active {
   background:linear-gradient(115deg,rgba(75,15,240,.28),rgba(139,44,245,.2));
