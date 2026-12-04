@@ -22,6 +22,8 @@
   const contagem = $("solicitante-contagem");
   const mostrarIds = false;
   let solicitantes = [];
+  const POR_PAGINA = 9;
+  let paginaAtual = 1;
   let ocupada = false;
 
   const tipos = {
@@ -97,8 +99,11 @@
 
   function renderizar() {
     const filtrados = listaFiltrada();
+    const totalPaginas = Math.max(1, Math.ceil(filtrados.length / POR_PAGINA));
+    paginaAtual = Math.min(paginaAtual, totalPaginas);
+    const visiveis = filtrados.slice((paginaAtual - 1) * POR_PAGINA, paginaAtual * POR_PAGINA);
     tbody.replaceChildren();
-    contagem.textContent = `${filtrados.length} ${filtrados.length === 1 ? "registro" : "registros"}`;
+    contagem.textContent = `${filtrados.length} ${filtrados.length === 1 ? "registro" : "registros"}${totalPaginas > 1 ? ` · página ${paginaAtual} de ${totalPaginas}` : ""}`;
     if (!filtrados.length) {
       const linha = document.createElement("tr");
       const mensagem = elemento("td", solicitantes.length ? "Nenhum solicitante corresponde aos filtros." : "Nenhum solicitante cadastrado na API.", "estado-vazio");
@@ -108,7 +113,7 @@
       return;
     }
 
-    filtrados.forEach((item) => {
+    visiveis.forEach((item) => {
       const linha = document.createElement("tr");
       const pessoa = document.createElement("td");
       pessoa.appendChild(elemento("span", item.nome || "Nome não informado", "solicitante-primary"));
@@ -146,6 +151,12 @@
       linha.appendChild(acoes);
       tbody.appendChild(linha);
     });
+    if (totalPaginas > 1) {
+      const linha = document.createElement("tr");
+      const celula = document.createElement("td"); celula.colSpan = mostrarIds ? 8 : 7;
+      celula.innerHTML = `<nav class="lista-paginacao" aria-label="Paginação de solicitantes"><button class="btn btn-line btn-sm" type="button" data-solicitante-pagina="anterior" ${paginaAtual === 1 ? "disabled" : ""}>Anterior</button><label>Ir para <input class="input page-number" type="number" min="1" max="${totalPaginas}" value="${paginaAtual}" data-solicitante-pagina-input aria-label="Digitar página"> <select class="input" data-solicitante-pagina-select aria-label="Escolher página">${Array.from({length: totalPaginas}, (_, i) => `<option value="${i + 1}"${i + 1 === paginaAtual ? " selected" : ""}>Página ${i + 1}</option>`).join("")}</select></label><button class="btn btn-line btn-sm" type="button" data-solicitante-pagina="proxima" ${paginaAtual === totalPaginas ? "disabled" : ""}>Próxima</button></nav>`;
+      linha.appendChild(celula); tbody.appendChild(linha);
+    }
   }
 
   async function carregar({ silencioso = false } = {}) {
@@ -285,8 +296,10 @@
 
   cancel.addEventListener("click", () => { limparFormulario(); ocultarAviso(); });
   $("solicitantes-atualizar").addEventListener("click", () => carregar());
-  busca.addEventListener("input", renderizar);
-  filtroStatus.addEventListener("change", renderizar);
-  filtroTipo.addEventListener("change", renderizar);
+  busca.addEventListener("input", () => { paginaAtual = 1; renderizar(); });
+  filtroStatus.addEventListener("change", () => { paginaAtual = 1; renderizar(); });
+  filtroTipo.addEventListener("change", () => { paginaAtual = 1; renderizar(); });
+  tbody.addEventListener("click", (event) => { const botao = event.target.closest("[data-solicitante-pagina]"); if (!botao) return; paginaAtual += botao.dataset.solicitantePagina === "proxima" ? 1 : -1; renderizar(); });
+  tbody.addEventListener("change", (event) => { if (!event.target.matches("[data-solicitante-pagina-select], [data-solicitante-pagina-input]")) return; paginaAtual = Number(event.target.value) || 1; renderizar(); });
   carregar();
 })();

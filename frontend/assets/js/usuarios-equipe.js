@@ -8,6 +8,8 @@
   const tbody = byId("api-usuarios-tbody");
   const botaoCriar = byId("api-usuario-criar");
   const sessao = typeof obterSessao === "function" ? obterSessao() : null;
+  const POR_PAGINA = 9;
+  let paginaAtual = 1;
 
   function mostrarAviso(texto, tipo = "info") {
     aviso.className = `alert ${tipo === "ok" ? "alert-ok" : tipo === "error" ? "alert-error" : "alert-info"}`;
@@ -82,6 +84,9 @@
     try {
       const resposta = await ELO.usuarios();
       const usuarios = Array.isArray(resposta) ? resposta : [];
+      const totalPaginas = Math.max(1, Math.ceil(usuarios.length / POR_PAGINA));
+      paginaAtual = Math.min(paginaAtual, totalPaginas);
+      const visiveis = usuarios.slice((paginaAtual - 1) * POR_PAGINA, paginaAtual * POR_PAGINA);
       tbody.replaceChildren();
       if (!usuarios.length) {
         const vazio = document.createElement("tr");
@@ -92,7 +97,7 @@
         tbody.appendChild(vazio);
         return;
       }
-      usuarios.forEach((usuario) => {
+      visiveis.forEach((usuario) => {
         const linha = document.createElement("tr");
         adicionarCelula(linha, usuario.nome, "Nome", "team-name");
         adicionarCelula(linha, usuario.email, "E-mail", "team-email");
@@ -167,6 +172,12 @@
         linha.appendChild(acoes);
         tbody.appendChild(linha);
       });
+      if (totalPaginas > 1) {
+        const linha = document.createElement("tr");
+        const celula = document.createElement("td"); celula.colSpan = 6;
+        celula.innerHTML = `<nav class="lista-paginacao" aria-label="Paginação de perfis"><button class="btn btn-line btn-sm" type="button" data-equipe-pagina="anterior" ${paginaAtual === 1 ? "disabled" : ""}>Anterior</button><label>Ir para <input class="input page-number" type="number" min="1" max="${totalPaginas}" value="${paginaAtual}" data-equipe-pagina-input aria-label="Digitar página"> <select class="input" data-equipe-pagina-select aria-label="Escolher página">${Array.from({length: totalPaginas}, (_, i) => `<option value="${i + 1}"${i + 1 === paginaAtual ? " selected" : ""}>Página ${i + 1}</option>`).join("")}</select></label><button class="btn btn-line btn-sm" type="button" data-equipe-pagina="proxima" ${paginaAtual === totalPaginas ? "disabled" : ""}>Próxima</button></nav>`;
+        linha.appendChild(celula); tbody.appendChild(linha);
+      }
     } catch (erro) {
       tbody.replaceChildren();
       const linha = document.createElement("tr");
@@ -203,7 +214,9 @@
       botaoCriar.textContent = "Criar conta e enviar instruções";
     }
   });
-  byId("api-usuarios-atualizar").addEventListener("click", carregar);
+  byId("api-usuarios-atualizar").addEventListener("click", () => { paginaAtual = 1; carregar(); });
+  tbody.addEventListener("click", (event) => { const botao = event.target.closest("[data-equipe-pagina]"); if (!botao) return; paginaAtual += botao.dataset.equipePagina === "proxima" ? 1 : -1; carregar(); });
+  tbody.addEventListener("change", (event) => { if (!event.target.matches("[data-equipe-pagina-select], [data-equipe-pagina-input]")) return; paginaAtual = Number(event.target.value) || 1; carregar(); });
   // O identificador da sessão é mantido apenas para contexto; nenhum segredo de usuário é lido ou exibido aqui.
   void sessao;
   carregar();

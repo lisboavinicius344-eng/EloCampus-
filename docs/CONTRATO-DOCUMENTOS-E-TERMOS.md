@@ -16,13 +16,17 @@ Quando `content_type`/`mime_type` for `application/pdf` ou imagem, a interface o
 
 ## Integração por registro
 
-Documentos podem ser consultados nos detalhes de equipamentos, empréstimos e solicitantes. Equipamentos e solicitantes expõem upload para perfis autorizados pelo backend; a interface esconde o formulário para alunos e professores. Essa ocultação é apenas de experiência: a API precisa impor a autorização definitiva.
+Documentos gerais de comprovantes, fotos e arquivos administrativos são consultados na área **Solicitantes**, vinculados ao cadastro da pessoa. A tela de empréstimos não usa esse painel genérico: nela permanece somente o painel específico do termo de compromisso. Equipamentos e solicitantes podem expor upload para perfis autorizados pelo backend; a interface esconde o formulário para alunos e professores. Essa ocultação é apenas de experiência: a API precisa impor a autorização definitiva.
 
 ## Termos de responsabilidade
 
 `GET /api/emprestimos/{id}/termo` deve retornar `{ "termo": {...} }` ou o objeto do termo. O objeto deve incluir `status` ou `situacao`, dados do empréstimo/solicitante e, quando aplicável, `url`/`documento_url`/`download_url`, `assinatura_url`/`link_assinatura`, `assinado_em`, `gerado_em`/`criado_em` e `atualizado_em`.
 
 `POST /api/emprestimos/{id}/termo/gerar` deve gerar ou recuperar de modo idempotente o termo baseado no empréstimo. O registro operacional de empréstimo deve aceitar `assinatura` (data URL PNG validada) e `termo_aprovado: true`; a API deve guardar a assinatura, vincular o termo ao empréstimo e registrar a aprovação/data. A devolução também deve aceitar esses campos no endpoint de retorno do item. `POST /api/emprestimos/{id}/termo/enviar-assinatura` deve solicitar o envio do link individual por e-mail e retornar a URL ou os dados atualizados do termo. A API deve registrar a notificação e não retornar segredos de serviço.
+
+No fluxo principal de empréstimo a assinatura manuscrita ocorre antes do `POST /api/emprestimos`, na etapa final “Assinar”, usando mouse, toque ou caneta. Reservas não exigem assinatura no pedido; a assinatura deve ocorrer quando a reserva for retirada e convertida em empréstimo, conforme a operação de entrega disponibilizada pelo backend.
+
+O endpoint de envio deve retornar `assinatura_url` ou `link_assinatura`; o frontend pode transformar essa URL em QR Code para a alternativa presencial/remota: a pessoa escaneia, confere o conteúdo, aceita e conclui em `POST /api/termos/assinatura/{token}/assinar`. O QR nunca deve conter token criado pelo navegador; se a API não retornar uma URL válida, o botão permanece oculto.
 
 A interface reconhece `pendente`, `aguardando_assinatura`, `assinado`, `cancelado`, `expirado` e `revogado`. Ações incompatíveis são escondidas: termos assinados não são reenviados, termos cancelados não são gerados novamente pela interface e termos expirados/cancelados/revogados não são abertos para nova assinatura.
 

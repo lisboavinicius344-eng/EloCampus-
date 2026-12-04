@@ -290,7 +290,7 @@ const ELO = {
               estado_na_devolucao: estadoDevolucao,
               assinatura: dados.assinatura || null,
               termo_aprovado: dados.termoAprovado !== false,
-              observacoes: [dados.observacoes, dados.acessoriosConferidos ? "Acessórios conferidos" : "", dados.equipamentoConferido ? "Equipamento conferido" : "", dados.assinaturaRecebida ? "Assinatura recebida" : ""].filter(Boolean).join("; ") || null,
+              observacoes: [dados.observacoes, dados.acessoriosConferidos ? "Acessórios conferidos" : "", dados.equipamentoConferido ? "Equipamento conferido" : ""].filter(Boolean).join("; ") || null,
             },
           });
           feitos += 1;

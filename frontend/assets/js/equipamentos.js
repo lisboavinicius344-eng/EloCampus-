@@ -30,10 +30,9 @@
     ordem: $("f-ordem"),
   };
 
-  const TAMANHO_PAGINA = 10;
+  const TAMANHO_PAGINA = 9;
   let todos = [];
-  let quantidadeVisivel = TAMANHO_PAGINA;
-  let observadorCarregamento = null;
+  let paginaAtual = 1;
   // IDs marcados para impressão de etiquetas; a seleção sobrevive a filtros e buscas.
   const selecionados = new Set();
 
@@ -86,21 +85,7 @@
     </tr>`;
   }
 
-  function observarMais() {
-    observadorCarregamento?.disconnect();
-    const gatilho = $("carregar-mais");
-    if (!gatilho || gatilho.hidden || !window.IntersectionObserver) return;
-    observadorCarregamento = new IntersectionObserver((entradas) => {
-      if (entradas.some((entrada) => entrada.isIntersecting)) {
-        quantidadeVisivel += TAMANHO_PAGINA;
-        render();
-      }
-    }, { rootMargin: "0px 0px 280px" });
-    observadorCarregamento.observe(gatilho);
-  }
-
   function render() {
-    observadorCarregamento?.disconnect();
     const ordem = campos.ordem.value || "recentes";
     const crescente = !ordem.endsWith("-desc");
     const porPatrimonio = ordem.startsWith("patrimonio");
@@ -119,13 +104,13 @@
     };
     const lista = filtrar().sort(comparar);
     const filtrando = lista.length !== todos.length;
-    const visiveis = lista.slice(0, quantidadeVisivel);
-    const restante = lista.length - visiveis.length;
+    const totalPaginas = Math.max(1, Math.ceil(lista.length / TAMANHO_PAGINA));
+    paginaAtual = Math.min(paginaAtual, totalPaginas);
+    const inicio = (paginaAtual - 1) * TAMANHO_PAGINA;
+    const visiveis = lista.slice(inicio, inicio + TAMANHO_PAGINA);
     $("contagem").textContent = lista.length === 1
       ? `1 equipamento${filtrando ? ` de ${todos.length}` : ""}`
-      : restante > 0
-        ? `Exibindo ${visiveis.length} de ${lista.length} equipamentos${filtrando ? ` (${todos.length} no total)` : ""}`
-        : `${lista.length} equipamentos${filtrando ? ` de ${todos.length}` : ""}`;
+      : `${lista.length} equipamentos${filtrando ? ` de ${todos.length}` : ""}${totalPaginas > 1 ? ` · página ${paginaAtual} de ${totalPaginas}` : ""}`;
 
     if (!lista.length) {
       $("lista").innerHTML = `<p class="estado-vazio">${todos.length
@@ -148,13 +133,9 @@
           ${visiveis.map(linhaEquipamento).join("")}
         </tbody>
       </table>
-      <div class="lista-carregamento"${restante > 0 ? "" : " hidden"}>
-        <span aria-live="polite">${restante > 0 ? `${restante} equipamento${restante === 1 ? " restante" : "s restantes"}` : "Todos os equipamentos foram exibidos."}</span>
-        <button class="btn btn-line btn-sm" type="button" id="carregar-mais">Carregar mais</button>
-      </div>`;
+      ${totalPaginas > 1 ? `<nav class="lista-paginacao" aria-label="Paginação de equipamentos"><button class="btn btn-line btn-sm" type="button" data-pagina="anterior" ${paginaAtual === 1 ? "disabled" : ""}>Anterior</button><label>Ir para <input class="input page-number" type="number" min="1" max="${totalPaginas}" value="${paginaAtual}" data-pagina-input aria-label="Digitar página"> <select class="input" data-pagina-select aria-label="Escolher página">${Array.from({length: totalPaginas}, (_, i) => `<option value="${i + 1}"${i + 1 === paginaAtual ? " selected" : ""}>Página ${i + 1}</option>`).join("")}</select></label><button class="btn btn-line btn-sm" type="button" data-pagina="proxima" ${paginaAtual === totalPaginas ? "disabled" : ""}>Próxima</button></nav>` : ""}`;
     const cabecalho = $("lista").querySelector("[data-selecionar-todos]");
     if (cabecalho) cabecalho.indeterminate = algumResultadoMarcado && !todosResultadosMarcados;
-    observarMais();
   }
 
   try {
@@ -182,7 +163,7 @@
   if (ordemInicial && [...campos.ordem.options].some((option) => option.value === ordemInicial)) campos.ordem.value = ordemInicial;
 
   Object.values(campos).forEach((c) => c.addEventListener("input", () => {
-    quantidadeVisivel = TAMANHO_PAGINA;
+    paginaAtual = 1;
     render();
   }));
   $("filtros").addEventListener("submit", (e) => e.preventDefault());
@@ -190,13 +171,19 @@
     Object.values(campos).forEach((c) => { c.value = ""; });
     campos.ordem.value = "recentes";
     campos.busca.focus();
-    quantidadeVisivel = TAMANHO_PAGINA;
+    paginaAtual = 1;
     render();
   });
 
   $("lista").addEventListener("click", (ev) => {
-    if (!ev.target.closest("#carregar-mais")) return;
-    quantidadeVisivel += TAMANHO_PAGINA;
+    const botao = ev.target.closest("[data-pagina]");
+    if (!botao) return;
+    paginaAtual += botao.dataset.pagina === "proxima" ? 1 : -1;
+    render();
+  });
+  $("lista").addEventListener("change", (ev) => {
+    if (!ev.target.matches("[data-pagina-select], [data-pagina-input]")) return;
+    paginaAtual = Math.max(1, Number(ev.target.value) || 1);
     render();
   });
 
@@ -239,7 +226,7 @@
     try {
       await ELO.removerEquipamento(eq.id, { observacoes: observacoes.trim() });
       todos = await ELO.equipamentos();
-      quantidadeVisivel = TAMANHO_PAGINA;
+      paginaAtual = 1;
       render();
       avisar("Equipamento retirado de uso; histórico preservado.");
     } catch (err) {

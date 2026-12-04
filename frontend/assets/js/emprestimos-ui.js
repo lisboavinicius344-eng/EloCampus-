@@ -68,6 +68,7 @@
       const pill = $("detalhe-status"); pill.textContent = estado.texto; pill.className = `pill ${estado.classe}`;
       const timeline = $("detalhe-timeline");
       if (!l) {
+        document.querySelector('aside.card[aria-label="Detalhe do empréstimo"]')?.querySelector("[data-term-panel]")?.remove();
         timeline.innerHTML = '<li><div class="muted">Selecione um empréstimo para ver as datas e movimentações.</div></li>';
         $("detalhe-devolver").href = "devolucoes.html";
         $("detalhe-devolver").setAttribute("aria-disabled", "true");
@@ -82,12 +83,12 @@
       if (l.observacoesDevolucao) eventos.push(["dot-pink", "Observação da devolução", esc(l.observacoesDevolucao)]);
       timeline.innerHTML = eventos.map(([dot, titulo, detalhe]) => `<li><span class="dot ${dot}"></span><div><strong>${titulo}</strong><div class="muted">${detalhe}</div></div></li>`).join("");
       const detalhes = document.querySelector('aside.card[aria-label="Detalhe do empréstimo"]');
-      let documentos = detalhes?.querySelector("[data-documents-panel]");
-      if (documentos) documentos.remove();
+      let termoPainel = detalhes?.querySelector("[data-term-panel]");
+      if (termoPainel) termoPainel.remove();
       if (l && typeof ELODocumentos !== "undefined") {
-        detalhes?.insertAdjacentHTML("beforeend", ELODocumentos.painelMarkup({ registroTipo: "emprestimo", registroId: l.emprestimoId, permitirUpload: !usuarioFinal }));
-        documentos = detalhes?.querySelector("[data-documents-panel]");
-        if (documentos) ELODocumentos.prepararPainel(documentos);
+        detalhes?.insertAdjacentHTML("beforeend", ELODocumentos.termoMarkup({ registroId: l.emprestimoId }));
+        termoPainel = detalhes?.querySelector("[data-term-panel]");
+        if (termoPainel) ELODocumentos.prepararTermo(termoPainel);
       }
       const link = $("detalhe-devolver");
       if (usuarioFinal) {
@@ -208,8 +209,6 @@
       if (tituloFormulario) tituloFormulario.textContent = "O que você vai devolver?";
       const campoPatrimonio = inputPatrimonio.closest(".field");
       if (campoPatrimonio) campoPatrimonio.hidden = true;
-      const labelAssinatura = form.querySelector("#assinatura-recebida")?.closest("label");
-      if (labelAssinatura) labelAssinatura.querySelector("span")?.replaceChildren(document.createTextNode("Responsável confirmou o recebimento / conferência"));
       const tituloCondicao = $("cond-label");
       if (tituloCondicao) tituloCondicao.textContent = "Como está o equipamento?";
       const labelsCondicao = { c1: "Tudo certo", c2: "Falta algum acessório", c3: "Há algum problema" };
@@ -318,7 +317,6 @@
       const conferencias = [
         [$("acessorios-conferidos"), "Confirme que os cabos e acessórios foram conferidos."],
         [$("equipamento-conferido"), "Confirme a limpeza e a verificação visual do equipamento."],
-        [$("assinatura-recebida"), "Confirme o registro da assinatura / recebimento."],
       ];
       const pendente = conferencias.find(([campo]) => campo && !campo.checked);
       if (pendente) { aviso(mensagem, pendente[1], "error"); pendente[0]?.focus(); return; }
@@ -339,7 +337,6 @@
           observacoes: $("obs").value,
           acessoriosConferidos: $("acessorios-conferidos").checked,
           equipamentoConferido: $("equipamento-conferido").checked,
-          assinaturaRecebida: $("assinatura-recebida").checked,
           assinatura: assinaturaDevolucao.valor(),
           termoAprovado: true,
         });

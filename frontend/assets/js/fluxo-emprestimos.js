@@ -37,8 +37,8 @@
     return;
   }
 
-  const etapas = () => (usuarioFinal ? ["itens", "quando", "conferir"] : ["pessoa", "itens", "quando", "conferir"]);
-  const NOMES_ETAPAS = { pessoa: "Quem", itens: "Equipamento", quando: "Quando", conferir: "Conferir" };
+  const etapas = () => (usuarioFinal ? ["itens", "quando", "conferir"] : ["pessoa", "itens", "quando", "conferir", "assinar"]);
+  const NOMES_ETAPAS = { pessoa: "Quem", itens: "Equipamento", quando: "Quando", conferir: "Conferir", assinar: "Assinar" };
   const reserva = () => tipo === "reserva";
 
   function mensagem(texto, classe = "error") {
@@ -81,7 +81,7 @@
     }).join("") : `<p class="muted">${termo ? "Nenhum equipamento encontrado com esse nome ou patrimônio." : "Nenhum equipamento disponível no momento."}</p>`;
     if (lista.length > EQUIPAMENTOS_POR_PAGINA) {
       const opcoes = Array.from({ length: totalPaginas }, (_, i) => `<option value="${i + 1}"${i + 1 === paginaEquipamentos ? " selected" : ""}>Página ${i + 1}</option>`).join("");
-      $("lista-itens").insertAdjacentHTML("beforeend", `<nav class="equipamentos-paginacao" aria-label="Paginação de equipamentos"><button class="btn btn-line btn-sm" type="button" data-pagina-equip="anterior" ${paginaEquipamentos === 1 ? "disabled" : ""}>Anterior</button><label>Ir para <select class="input" data-pagina-equip-select aria-label="Escolher página">${opcoes}</select></label><button class="btn btn-line btn-sm" type="button" data-pagina-equip="proxima" ${paginaEquipamentos === totalPaginas ? "disabled" : ""}>Próxima</button></nav>`);
+      $("lista-itens").insertAdjacentHTML("beforeend", `<nav class="equipamentos-paginacao" aria-label="Paginação de equipamentos"><button class="btn btn-line btn-sm" type="button" data-pagina-equip="anterior" ${paginaEquipamentos === 1 ? "disabled" : ""}>Anterior</button><label>Ir para <input class="input page-number" type="number" min="1" max="${totalPaginas}" value="${paginaEquipamentos}" data-pagina-equip-input aria-label="Digitar página"> <select class="input" data-pagina-equip-select aria-label="Escolher página">${opcoes}</select></label><button class="btn btn-line btn-sm" type="button" data-pagina-equip="proxima" ${paginaEquipamentos === totalPaginas ? "disabled" : ""}>Próxima</button></nav>`);
     }
   }
 
@@ -147,7 +147,7 @@
       if (fim > emDias(dias, inicio)) return `O prazo máximo é de ${dias} dias.`;
     }
     if (etapa === "conferir" && usuarioFinal && !$("termo").checked) return "Marque a confirmação antes de enviar.";
-    if (etapa === "conferir" && !reserva() && (!assinatura || !assinatura.temConteudo())) return "Registre a assinatura da pessoa que está recebendo o equipamento.";
+    if (etapa === "assinar" && (!assinatura || !assinatura.temConteudo())) return "Registre a assinatura da pessoa que está recebendo o equipamento.";
     return "";
   }
 
@@ -178,12 +178,12 @@
     $("etapas").innerHTML = lista.map((etapa, i) => `<li class="${i < indice ? "feita" : i === indice ? "atual" : ""}"${i === indice ? ' aria-current="step"' : ""}><span>${i + 1}</span>${NOMES_ETAPAS[etapa]}</li>`).join("");
     $("voltar").hidden = indice === 0;
     $("campo-termo").hidden = !usuarioFinal;
-    if ($("assinatura-emprestimo-field")) $("assinatura-emprestimo-field").hidden = reserva();
-    $("avancar").textContent = atual !== "conferir" ? "Continuar"
-      : !reserva() ? "Confirmar empréstimo"
+    if ($("assinatura-emprestimo-field")) $("assinatura-emprestimo-field").hidden = atual !== "assinar";
+    $("avancar").textContent = atual !== "conferir" && atual !== "assinar" ? "Continuar"
+      : atual === "assinar" ? "Assinar e concluir"
         : usuarioFinal ? "Enviar pedido" : "Confirmar reserva";
     if (atual === "itens") desenharItens();
-    if (atual === "conferir") desenharResumo();
+    if (atual === "conferir" || atual === "assinar") desenharResumo();
   }
 
   async function confirmar() {
@@ -220,7 +220,8 @@
     const erro = erroDaEtapa(atual);
     if (erro) return mensagem(erro);
     mensagem("");
-    if (atual === "conferir") return confirmar();
+    if (atual === "conferir" && reserva()) return confirmar();
+    if (atual === "assinar") return confirmar();
     indice += 1;
     mostrarEtapa();
   });
@@ -239,7 +240,7 @@
   });
   $("lista-itens").addEventListener("change", (evento) => {
     const caixa = evento.target;
-    if (caixa.matches("[data-pagina-equip-select]")) { paginaEquipamentos = Number(caixa.value) || 1; desenharItens(); return; }
+    if (caixa.matches("[data-pagina-equip-select], [data-pagina-equip-input]")) { paginaEquipamentos = Number(caixa.value) || 1; desenharItens(); return; }
     if (caixa.type !== "checkbox") return;
     if (caixa.checked) selecionados.add(caixa.value); else selecionados.delete(caixa.value);
     desenharItens();
