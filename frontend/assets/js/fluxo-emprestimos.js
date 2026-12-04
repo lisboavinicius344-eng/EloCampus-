@@ -28,12 +28,6 @@
   let paginaEquipamentos = 1;
   const assinatura = window.ELOAssinatura?.criar("assinatura-emprestimo");
 
-  // O texto do termo e se os termos estão ligados. Ligados, o empréstimo ganha
-  // a etapa "Assinar". Enquanto a resposta não chega, vale "ligado": a API
-  // confere de novo no fim e nada é registrado sem a assinatura.
-  let modelo = { ativos: true };
-  const exigeAssinatura = () => !usuarioFinal && !reserva() && modelo.ativos !== false;
-
   // Aluno e professor só reservam. Links antigos de reserva também vêm para cá.
   const enderecoErrado = tipo === "emprestimo" && (usuarioFinal || parametros.get("tipo") === "reserva");
   if (enderecoErrado) {
@@ -43,9 +37,7 @@
     return;
   }
 
-  const etapas = () => (usuarioFinal
-    ? ["itens", "quando", "conferir"]
-    : ["pessoa", "itens", "quando", "conferir", ...(exigeAssinatura() ? ["assinar"] : [])]);
+  const etapas = () => (usuarioFinal ? ["itens", "quando", "conferir"] : ["pessoa", "itens", "quando", "conferir", "assinar"]);
   const NOMES_ETAPAS = { pessoa: "Quem", itens: "Equipamento", quando: "Quando", conferir: "Conferir", assinar: "Assinar" };
   const reserva = () => tipo === "reserva";
 
@@ -178,35 +170,6 @@
         : "A reserva já fica confirmada. No dia, entregue o equipamento pela tela Reservas.";
   }
 
-  // O que a pessoa lê para assinar é o mesmo texto que sai no PDF: vem da API.
-  function desenharTermo() {
-    const caixa = $("termo-texto");
-    if (!caixa) return;
-
-    const criar = (tag, texto, classe) => {
-      const no = document.createElement(tag);
-      if (classe) no.className = classe;
-      no.textContent = texto;
-      return no;
-    };
-    const nomes = equipamentos.filter((e) => selecionados.has(String(e.id))).map((e) => e.nome).join(", ");
-    const partes = [
-      criar("strong", modelo.titulo || "Termo de responsabilidade"),
-      criar("p", `Quem recebe: ${pessoa ? pessoa.nome : "—"} · Equipamento: ${nomes || "—"} · Devolver até: ${EloUtil.dataHora(new Date($("devolucao").value))}`, "muted"),
-    ];
-
-    if (modelo.clausulas?.length) {
-      if (modelo.introducao) partes.push(criar("p", modelo.introducao));
-      const lista = document.createElement("ol");
-      modelo.clausulas.forEach((clausula) => lista.append(criar("li", clausula)));
-      partes.push(lista, criar("p", modelo.aceite || "", "termo-aceite"));
-    } else {
-      partes.push(criar("p", "Carregando o texto do termo…", "muted"));
-    }
-
-    caixa.replaceChildren(...partes);
-  }
-
   function mostrarEtapa() {
     const lista = etapas();
     const atual = lista[indice];
@@ -215,13 +178,11 @@
     $("voltar").hidden = indice === 0;
     $("campo-termo").hidden = !usuarioFinal;
     if ($("assinatura-emprestimo-field")) $("assinatura-emprestimo-field").hidden = atual !== "assinar";
-    const ultima = indice === lista.length - 1;
-    $("avancar").textContent = !ultima ? "Continuar"
+    $("avancar").textContent = atual !== "conferir" && atual !== "assinar" ? "Continuar"
       : atual === "assinar" ? "Assinar e concluir"
-        : reserva() ? (usuarioFinal ? "Enviar pedido" : "Confirmar reserva") : "Confirmar empréstimo";
+        : usuarioFinal ? "Enviar pedido" : "Confirmar reserva";
     if (atual === "itens") desenharItens();
     if (atual === "conferir" || atual === "assinar") desenharResumo();
-    if (atual === "assinar") desenharTermo();
   }
 
   async function confirmar() {
@@ -258,7 +219,8 @@
     const erro = erroDaEtapa(atual);
     if (erro) return mensagem(erro);
     mensagem("");
-    if (indice === etapas().length - 1) return confirmar();
+    if (atual === "conferir" && reserva()) return confirmar();
+    if (atual === "assinar") return confirmar();
     indice += 1;
     mostrarEtapa();
   });
@@ -294,15 +256,6 @@
   (async () => {
     definirDatas();
     mostrarEtapa();
-
-    requisitar("/termos/modelo")
-      .then((dados) => { modelo = dados; mostrarEtapa(); })
-      .catch((erro) => {
-        // API sem a rota (versão antiga): segue sem termo. Outro erro: mantém a
-        // assinatura (a API confere no fim) e o texto fica indisponível.
-        if (erro.status === 404 || erro.status === 405) { modelo = { ativos: false }; mostrarEtapa(); }
-      });
-
     if (parametros.get("aviso") === "emprestimo") mensagem("Sua conta não faz empréstimos: quem empresta é a equipe. Aqui você pede uma reserva.", "info");
 
     try {
