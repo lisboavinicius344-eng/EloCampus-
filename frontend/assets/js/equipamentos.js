@@ -133,7 +133,7 @@
           ${visiveis.map(linhaEquipamento).join("")}
         </tbody>
       </table>
-      ${totalPaginas > 1 ? `<nav class="lista-paginacao" aria-label="Paginação de equipamentos"><button class="btn btn-line btn-sm" type="button" data-pagina="anterior" ${paginaAtual === 1 ? "disabled" : ""}>Anterior</button><label>Ir para <input class="input page-number" type="number" min="1" max="${totalPaginas}" value="${paginaAtual}" data-pagina-input aria-label="Digitar página"> <select class="input" data-pagina-select aria-label="Escolher página">${Array.from({length: totalPaginas}, (_, i) => `<option value="${i + 1}"${i + 1 === paginaAtual ? " selected" : ""}>Página ${i + 1}</option>`).join("")}</select></label><button class="btn btn-line btn-sm" type="button" data-pagina="proxima" ${paginaAtual === totalPaginas ? "disabled" : ""}>Próxima</button></nav>` : ""}`;
+      ${totalPaginas > 1 ? `<nav class="lista-paginacao" aria-label="Paginação de equipamentos"><button class="btn btn-line btn-sm" type="button" data-pagina="anterior" ${paginaAtual === 1 ? "disabled" : ""}>Anterior</button><label><input class="input page-number" type="number" min="1" max="${totalPaginas}" value="${paginaAtual}" data-pagina-input aria-label="Digitar página"> de ${totalPaginas}</label><button class="btn btn-line btn-sm" type="button" data-pagina="proxima" ${paginaAtual === totalPaginas ? "disabled" : ""}>Próxima</button></nav>` : ""}`;
     const cabecalho = $("lista").querySelector("[data-selecionar-todos]");
     if (cabecalho) cabecalho.indeterminate = algumResultadoMarcado && !todosResultadosMarcados;
   }
@@ -182,7 +182,7 @@
     render();
   });
   $("lista").addEventListener("change", (ev) => {
-    if (!ev.target.matches("[data-pagina-select], [data-pagina-input]")) return;
+    if (!ev.target.matches("[data-pagina-input]")) return;
     paginaAtual = Math.max(1, Number(ev.target.value) || 1);
     render();
   });

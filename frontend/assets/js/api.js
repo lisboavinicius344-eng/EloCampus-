@@ -453,4 +453,11 @@ const ELO = {
     return resposta?.termo || resposta;
   },
   assinarTermo: (token, concorda, assinatura = null) => requisitar(`/termos/assinatura/${encodeURIComponent(String(token))}/assinar`, { metodo: "POST", semAutenticacao: true, naoRedirecionar401: true, corpo: { concorda: Boolean(concorda), ...(assinatura ? { assinatura } : {}) } }),
+  assinarTermoArquivo: (token, arquivo) => {
+    const corpo = new FormData();
+    corpo.append("concorda", "true");
+    corpo.append("assinatura", arquivo, arquivo.name);
+    return requisitar(`/termos/assinatura/${encodeURIComponent(String(token))}/assinar-arquivo`, { metodo: "POST", semAutenticacao: true, naoRedirecionar401: true, corpo });
+  },
+  iniciarAssinaturaGovBr: (token) => requisitar(`/termos/assinatura/${encodeURIComponent(String(token))}/govbr`, { metodo: "POST", semAutenticacao: true, naoRedirecionar401: true }),
 };

@@ -89,7 +89,7 @@
     detalhe.dataset.documentosPara = String(item.id);
     detalhe.className = "documentos-detalhe-row";
     const celulaDetalhe = document.createElement("td"); celulaDetalhe.colSpan = mostrarIds ? 8 : 7;
-    celulaDetalhe.innerHTML = typeof ELODocumentos !== "undefined" ? ELODocumentos.painelMarkup({ registroTipo: "solicitante", registroId: item.id, permitirUpload: true }) : '<span class="muted">Integração de documentos indisponível.</span>';
+    celulaDetalhe.innerHTML = typeof ELODocumentos !== "undefined" ? ELODocumentos.painelMarkup({ registroTipo: "solicitante", registroId: item.id, permitirUpload: false }) : '<span class="muted">Integração de documentos indisponível.</span>';
     detalhe.appendChild(celulaDetalhe); linha.after(detalhe);
     const painel = detalhe.querySelector("[data-documents-panel]");
     if (painel) painel.id = `documentos-${item.id}`;
@@ -154,7 +154,7 @@
     if (totalPaginas > 1) {
       const linha = document.createElement("tr");
       const celula = document.createElement("td"); celula.colSpan = mostrarIds ? 8 : 7;
-      celula.innerHTML = `<nav class="lista-paginacao" aria-label="Paginação de solicitantes"><button class="btn btn-line btn-sm" type="button" data-solicitante-pagina="anterior" ${paginaAtual === 1 ? "disabled" : ""}>Anterior</button><label>Ir para <input class="input page-number" type="number" min="1" max="${totalPaginas}" value="${paginaAtual}" data-solicitante-pagina-input aria-label="Digitar página"> <select class="input" data-solicitante-pagina-select aria-label="Escolher página">${Array.from({length: totalPaginas}, (_, i) => `<option value="${i + 1}"${i + 1 === paginaAtual ? " selected" : ""}>Página ${i + 1}</option>`).join("")}</select></label><button class="btn btn-line btn-sm" type="button" data-solicitante-pagina="proxima" ${paginaAtual === totalPaginas ? "disabled" : ""}>Próxima</button></nav>`;
+      celula.innerHTML = `<nav class="lista-paginacao" aria-label="Paginação de solicitantes"><button class="btn btn-line btn-sm" type="button" data-solicitante-pagina="anterior" ${paginaAtual === 1 ? "disabled" : ""}>Anterior</button><label><input class="input page-number" type="number" min="1" max="${totalPaginas}" value="${paginaAtual}" data-solicitante-pagina-input aria-label="Digitar página"> de ${totalPaginas}</label><button class="btn btn-line btn-sm" type="button" data-solicitante-pagina="proxima" ${paginaAtual === totalPaginas ? "disabled" : ""}>Próxima</button></nav>`;
       linha.appendChild(celula); tbody.appendChild(linha);
     }
   }
@@ -300,6 +300,6 @@
   filtroStatus.addEventListener("change", () => { paginaAtual = 1; renderizar(); });
   filtroTipo.addEventListener("change", () => { paginaAtual = 1; renderizar(); });
   tbody.addEventListener("click", (event) => { const botao = event.target.closest("[data-solicitante-pagina]"); if (!botao) return; paginaAtual += botao.dataset.solicitantePagina === "proxima" ? 1 : -1; renderizar(); });
-  tbody.addEventListener("change", (event) => { if (!event.target.matches("[data-solicitante-pagina-select], [data-solicitante-pagina-input]")) return; paginaAtual = Number(event.target.value) || 1; renderizar(); });
+  tbody.addEventListener("change", (event) => { if (!event.target.matches("[data-solicitante-pagina-input]")) return; paginaAtual = Number(event.target.value) || 1; renderizar(); });
   carregar();
 })();

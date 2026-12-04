@@ -175,7 +175,7 @@
       if (totalPaginas > 1) {
         const linha = document.createElement("tr");
         const celula = document.createElement("td"); celula.colSpan = 6;
-        celula.innerHTML = `<nav class="lista-paginacao" aria-label="Paginação de perfis"><button class="btn btn-line btn-sm" type="button" data-equipe-pagina="anterior" ${paginaAtual === 1 ? "disabled" : ""}>Anterior</button><label>Ir para <input class="input page-number" type="number" min="1" max="${totalPaginas}" value="${paginaAtual}" data-equipe-pagina-input aria-label="Digitar página"> <select class="input" data-equipe-pagina-select aria-label="Escolher página">${Array.from({length: totalPaginas}, (_, i) => `<option value="${i + 1}"${i + 1 === paginaAtual ? " selected" : ""}>Página ${i + 1}</option>`).join("")}</select></label><button class="btn btn-line btn-sm" type="button" data-equipe-pagina="proxima" ${paginaAtual === totalPaginas ? "disabled" : ""}>Próxima</button></nav>`;
+        celula.innerHTML = `<nav class="lista-paginacao" aria-label="Paginação de perfis"><button class="btn btn-line btn-sm" type="button" data-equipe-pagina="anterior" ${paginaAtual === 1 ? "disabled" : ""}>Anterior</button><label><input class="input page-number" type="number" min="1" max="${totalPaginas}" value="${paginaAtual}" data-equipe-pagina-input aria-label="Digitar página"> de ${totalPaginas}</label><button class="btn btn-line btn-sm" type="button" data-equipe-pagina="proxima" ${paginaAtual === totalPaginas ? "disabled" : ""}>Próxima</button></nav>`;
         linha.appendChild(celula); tbody.appendChild(linha);
       }
     } catch (erro) {
@@ -216,7 +216,7 @@
   });
   byId("api-usuarios-atualizar").addEventListener("click", () => { paginaAtual = 1; carregar(); });
   tbody.addEventListener("click", (event) => { const botao = event.target.closest("[data-equipe-pagina]"); if (!botao) return; paginaAtual += botao.dataset.equipePagina === "proxima" ? 1 : -1; carregar(); });
-  tbody.addEventListener("change", (event) => { if (!event.target.matches("[data-equipe-pagina-select], [data-equipe-pagina-input]")) return; paginaAtual = Number(event.target.value) || 1; carregar(); });
+  tbody.addEventListener("change", (event) => { if (!event.target.matches("[data-equipe-pagina-input]")) return; paginaAtual = Number(event.target.value) || 1; carregar(); });
   // O identificador da sessão é mantido apenas para contexto; nenhum segredo de usuário é lido ou exibido aqui.
   void sessao;
   carregar();
