@@ -248,3 +248,9 @@
   .solicitantes-table .solicitante-actions { justify-content: flex-start; flex-wrap: wrap; }
   .solicitantes-table .solicitante-actions .btn { flex: 1 1 auto; }
 }
+.documents-drawer { position:fixed; inset:0; z-index:120; display:flex; justify-content:flex-end; }
+.documents-drawer-backdrop { position:absolute; inset:0; background:rgba(3,7,18,.72); backdrop-filter:blur(2px); }
+.documents-drawer-card { position:relative; width:min(760px,100%); height:100%; overflow:auto; padding:clamp(1rem,3vw,2rem); background:var(--surface,#11182b); box-shadow:-16px 0 40px rgba(0,0,0,.35); }
+.documents-drawer-head { display:flex; align-items:center; justify-content:space-between; gap:1rem; padding-bottom:1rem; border-bottom:1px solid var(--border); }
+.documents-drawer-head h2 { margin:.2rem 0 0; font-size:clamp(1.25rem,2vw,1.65rem); }
+.documents-drawer-card .documents-panel { margin-top:1rem; padding-top:0; border-top:0; }

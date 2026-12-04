@@ -442,6 +442,10 @@ const ELO = {
     return requisitar("/documentos", { metodo: "POST", corpo: formData });
   },
   documento: (id) => requisitar(`/documentos/${encodeURIComponent(String(id))}`),
+  modeloTermo: async () => {
+    const resposta = await requisitar("/termos/modelo");
+    return resposta?.modelo || resposta?.termo || resposta;
+  },
   termoEmprestimo: async (id) => {
     const resposta = await requisitar(`/emprestimos/${encodeURIComponent(String(id))}/termo`);
     return resposta?.termo || resposta;

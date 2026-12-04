@@ -27,6 +27,8 @@
   const vindosDoLink = new Set();
   let paginaEquipamentos = 1;
   const assinatura = window.ELOAssinatura?.criar("assinatura-emprestimo");
+  let modeloTermoCarregado = false;
+  let carregandoModeloTermo = null;
 
   // Aluno e professor só reservam. Links antigos de reserva também vêm para cá.
   const enderecoErrado = tipo === "emprestimo" && (usuarioFinal || parametros.get("tipo") === "reserva");
@@ -132,7 +134,7 @@
   }
 
   function erroDaEtapa(etapa) {
-    if (etapa === "pessoa" && !pessoa) return "Escolha na lista quem vai usar o equipamento.";
+    if (etapa === "pessoa" && !pessoa) return "Digite o nome, matrícula ou e-mail de uma pessoa cadastrada.";
     if (etapa === "itens" && !selecionados.size) return "Marque pelo menos um equipamento.";
     if (etapa === "itens" && selecionados.size > MAXIMO_ITENS) return `Escolha no máximo ${MAXIMO_ITENS} equipamentos.`;
     if (etapa === "quando") {
@@ -170,6 +172,28 @@
         : "A reserva já fica confirmada. No dia, entregue o equipamento pela tela Reservas.";
   }
 
+  function textoModeloTermo(modelo) {
+    if (typeof modelo === "string") return modelo;
+    return modelo?.texto || modelo?.conteudo || modelo?.clausulas || modelo?.corpo || modelo?.descricao || "";
+  }
+
+  async function carregarModeloTermo() {
+    const painel = $("modelo-termo-conteudo");
+    if (!painel || modeloTermoCarregado || carregandoModeloTermo) return carregandoModeloTermo;
+    painel.textContent = "Carregando o termo oficial…";
+    carregandoModeloTermo = ELO.modeloTermo()
+      .then((modelo) => {
+        const texto = textoModeloTermo(modelo);
+        painel.textContent = texto || "O servidor não retornou as cláusulas do termo.";
+        modeloTermoCarregado = true;
+      })
+      .catch((erro) => {
+        painel.textContent = `Não foi possível carregar o termo oficial: ${erro.message || "tente novamente."}`;
+      })
+      .finally(() => { carregandoModeloTermo = null; });
+    return carregandoModeloTermo;
+  }
+
   function mostrarEtapa() {
     const lista = etapas();
     const atual = lista[indice];
@@ -183,6 +207,7 @@
         : usuarioFinal ? "Enviar pedido" : "Confirmar reserva";
     if (atual === "itens") desenharItens();
     if (atual === "conferir" || atual === "assinar") desenharResumo();
+    if (atual === "assinar") carregarModeloTermo();
   }
 
   async function confirmar() {

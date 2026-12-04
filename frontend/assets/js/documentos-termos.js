@@ -23,7 +23,7 @@
 
   function painelMarkup({ registroTipo, registroId, permitirUpload = false }) {
     return `<section class="documents-panel" data-documents-panel data-registro-tipo="${esc(registroTipo)}" data-registro-id="${esc(registroId)}" aria-labelledby="documentos-titulo">
-      <div class="documents-panel-head"><div><span class="panel-kicker">DOCUMENTOS DO SOLICITANTE</span><h3 id="documentos-titulo">Arquivos relacionados</h3><p class="muted">Comprovantes, fotos e outros arquivos vinculados ao cadastro do solicitante.</p></div><button class="btn btn-line btn-sm" type="button" data-documents-refresh>Atualizar</button></div>
+      <div class="documents-panel-head"><div><span class="panel-kicker">DOCUMENTOS E TERMOS</span><h3 id="documentos-titulo">Documentos e termos para conferência</h3><p class="muted">Visualize os documentos e termos já vinculados ao cadastro do solicitante.</p></div></div>
       <div class="documents-feedback alert" data-documents-feedback role="status" hidden></div>
       <div class="documents-list" data-documents-list><p class="muted">Carregando documentos…</p></div>
       ${permitirUpload ? `<form class="documents-upload" data-documents-upload hidden><label class="field"><span>Tipo do documento</span><select class="input" name="tipo_documento"><option value="comprovante">Comprovante</option><option value="fotografia">Fotografia</option><option value="nota_fiscal">Nota fiscal</option><option value="outro">Outro</option></select></label><label class="field"><span>Arquivo (${extensoesAceitas}; até ${Math.round(MAX_BYTES / 1024 / 1024)} MB)</span><input class="input" type="file" name="arquivo" accept="application/pdf,image/jpeg,image/png,image/webp" required><small class="muted" data-file-info>Nenhum arquivo selecionado.</small></label><label class="field"><span>Descrição (opcional)</span><input class="input" name="descricao" maxlength="240" placeholder="Ex.: comprovante de entrega"></label><button class="btn btn-primary" type="submit">Enviar documento</button></form>` : ""}
@@ -59,7 +59,7 @@
     area.querySelector("[data-term-approval]").textContent = termo.aprovado || termo.termo_aprovado || termo.aprovado_em ? "Confirmação registrada e vinculada a este empréstimo." : "";
     const conteudo = termo.conteudo || termo.texto || termo.corpo || termo.descricao;
     if (conteudo) area.querySelector("[data-term-content]").textContent = conteudo;
-    const url = termo.url || termo.documento_url || termo.visualizacao_url || termo.download_url;
+    const url = termo.url || termo.arquivo_url || termo.termo_url || termo.documento_url || termo.visualizacao_url || termo.download_url;
     const link = area.querySelector("[data-term-link]"); link.hidden = !url; if (url) link.href = url;
     const qr = area.querySelector("[data-term-qr]"); qr.hidden = !url; if (url) qr.dataset.url = url;
   }

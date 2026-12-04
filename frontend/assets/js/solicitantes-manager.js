@@ -81,18 +81,20 @@
   }
 
   function alternarDocumentos(item, linha, botao) {
-    const anterior = [...tbody.querySelectorAll("tr[data-documentos-para]")].find((el) => el.dataset.documentosPara === String(item.id));
+    const anterior = [...document.querySelectorAll(".documents-drawer[data-documentos-para]")].find((el) => el.dataset.documentosPara === String(item.id));
     if (anterior) { anterior.remove(); botao?.setAttribute("aria-expanded", "false"); return; }
-    tbody.querySelectorAll("tr[data-documentos-para]").forEach((el) => el.remove());
+    document.querySelectorAll(".documents-drawer").forEach((el) => el.remove());
     tbody.querySelectorAll("[data-documentos-toggle]").forEach((el) => el.setAttribute("aria-expanded", "false"));
-    const detalhe = document.createElement("tr");
+    const detalhe = document.createElement("aside");
     detalhe.dataset.documentosPara = String(item.id);
-    detalhe.className = "documentos-detalhe-row";
-    const celulaDetalhe = document.createElement("td"); celulaDetalhe.colSpan = mostrarIds ? 8 : 7;
-    celulaDetalhe.innerHTML = typeof ELODocumentos !== "undefined" ? ELODocumentos.painelMarkup({ registroTipo: "solicitante", registroId: item.id, permitirUpload: false }) : '<span class="muted">Integração de documentos indisponível.</span>';
-    detalhe.appendChild(celulaDetalhe); linha.after(detalhe);
+    detalhe.className = "documents-drawer";
+    detalhe.setAttribute("role", "dialog");
+    detalhe.setAttribute("aria-modal", "true");
+    detalhe.innerHTML = `<div class="documents-drawer-backdrop" data-documents-close></div><section class="documents-drawer-card" aria-labelledby="documentos-${item.id}-titulo"><header class="documents-drawer-head"><div><span class="panel-kicker">SOLICITANTE</span><h2 id="documentos-${item.id}-titulo">${item.nome || "Solicitante"}</h2></div><button class="btn btn-line btn-sm" type="button" data-documents-close>Fechar</button></header>${typeof ELODocumentos !== "undefined" ? ELODocumentos.painelMarkup({ registroTipo: "solicitante", registroId: item.id, permitirUpload: false }) : '<span class="muted">Integração de documentos indisponível.</span>'}</section>`;
+    document.body.appendChild(detalhe);
     const painel = detalhe.querySelector("[data-documents-panel]");
     if (painel) painel.id = `documentos-${item.id}`;
+    detalhe.querySelectorAll("[data-documents-close]").forEach((el) => el.addEventListener("click", () => { detalhe.remove(); botao?.setAttribute("aria-expanded", "false"); }));
     botao?.setAttribute("aria-expanded", "true");
     if (painel && typeof ELODocumentos !== "undefined") ELODocumentos.prepararPainel(painel);
   }

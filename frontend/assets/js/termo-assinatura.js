@@ -26,8 +26,8 @@
     const resumo = $("termo-resumo"); resumo.hidden = false;
     const campos = [["Solicitante", termo.solicitante_nome || termo.solicitante?.nome], ["Empréstimo", termo.emprestimo_id || termo.emprestimo?.id], ["Equipamento", termo.equipamento_nome || termo.equipamento?.nome], ["Gerado em", formatar(termo.gerado_em || termo.criado_em)], ["Situação", statusLabel(key)], ["Assinado em", formatar(termo.assinado_em)]];
     resumo.innerHTML = campos.filter(([,v]) => v !== undefined && v !== null && v !== "" && v !== "—").map(([label, value]) => `<div><dt>${label}</dt><dd>${String(value).replace(/[<>]/g, "")}</dd></div>`).join("");
-    const url = termo.url || termo.documento_url || termo.visualizacao_url || termo.download_url;
-    if (url) { $("termo-documento").hidden = false; $("termo-abrir").href = url; $("termo-abrir").hidden = false; $("termo-frame").src = url; $("termo-frame-ampliado").src = url; $("termo-qr-image").src = qrImagem(url); }
+    const url = termo.url || termo.arquivo_url || termo.termo_url || termo.documento_url || termo.visualizacao_url || termo.download_url;
+    if (url) { $("termo-documento").hidden = false; $("termo-abrir").href = url; $("termo-abrir").hidden = false; $("termo-frame").src = url; $("termo-frame-ampliado").src = url; $("termo-qr-image").src = qrImagem(location.href); }
     const govUrl = termo.govbr_url || termo.gov_br_url || termo.assinatura_govbr_url;
     const gov = $("assinar-govbr"); if (govUrl) gov.dataset.url = govUrl; gov.disabled = false;
     const indisponivel = ["assinado", "cancelado", "expirado", "revogado"].includes(key); $("termo-form").hidden = indisponivel || !url;
