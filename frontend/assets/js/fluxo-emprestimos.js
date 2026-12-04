@@ -30,8 +30,8 @@
   let modeloTermoCarregado = false;
   let carregandoModeloTermo = null;
 
-  // Aluno e professor só reservam. Links antigos de reserva também vêm para cá.
-  const enderecoErrado = tipo === "emprestimo" && (usuarioFinal || parametros.get("tipo") === "reserva");
+  // Links antigos com tipo=reserva continuam abrindo o fluxo de reserva.
+  const enderecoErrado = tipo === "emprestimo" && parametros.get("tipo") === "reserva";
   if (enderecoErrado) {
     if (usuarioFinal && parametros.get("tipo") !== "reserva") parametros.set("aviso", "emprestimo");
     parametros.delete("tipo");
@@ -39,7 +39,7 @@
     return;
   }
 
-  const etapas = () => (usuarioFinal ? ["itens", "quando", "conferir"] : ["pessoa", "itens", "quando", "conferir", "assinar"]);
+  const etapas = () => (reserva() && usuarioFinal ? ["itens", "quando", "conferir"] : (usuarioFinal ? ["itens", "quando", "conferir", "assinar"] : ["pessoa", "itens", "quando", "conferir", "assinar"]));
   const NOMES_ETAPAS = { pessoa: "Quem", itens: "Equipamento", quando: "Quando", conferir: "Conferir", assinar: "Assinar" };
   const reserva = () => tipo === "reserva";
 
@@ -101,6 +101,16 @@
       : termo ? "Nenhum cadastro único corresponde ao texto digitado. Confira o nome, matrícula ou e-mail." : "Digite uma pessoa cadastrada em Solicitantes.";
   }
 
+  function desenharSugestoesPessoa() {
+    const caixa = $("sugestoes-solicitantes");
+    const campo = $("solicitante");
+    if (!caixa || !campo) return;
+    const termo = norm(campo.value);
+    const resultados = pessoas.filter((p) => !termo || norm(`${p.nome} ${p.matricula || ""} ${p.email || ""}`).includes(termo)).slice(0, 8);
+    caixa.innerHTML = resultados.length ? resultados.map((p) => `<button type="button" class="suggestion-option" data-solicitante-id="${esc(p.id)}"><strong>${esc(p.nome)}</strong><small>${esc(p.matricula || p.email || "Solicitante cadastrado")}</small></button>`).join("") : '<span class="muted small">Nenhuma pessoa encontrada.</span>';
+    caixa.hidden = false;
+  }
+
   function definirDatas() {
     const agora = new Date();
     const retirada = $("retirada");
@@ -147,7 +157,7 @@
       const dias = reserva() ? DURACAO_RESERVA_DIAS : PRAZO_EMPRESTIMO_DIAS;
       if (fim > emDias(dias, inicio)) return `O prazo máximo é de ${dias} dias.`;
     }
-    if (etapa === "conferir" && usuarioFinal && !$("termo").checked) return "Marque a confirmação antes de enviar.";
+    if (etapa === "conferir" && !reserva() && !$("termo").checked) return "Marque a confirmação antes de assinar.";
     if (etapa === "assinar" && (!assinatura || !assinatura.temConteudo())) return "Registre a assinatura da pessoa que está recebendo o equipamento.";
     return "";
   }
@@ -158,7 +168,7 @@
     const quando = (id) => esc(EloUtil.dataHora(new Date($(id).value)));
     const linhas = [
       ["O que", reserva() ? "<strong>Reserva</strong> (para depois)" : "<strong>Empréstimo</strong> (leva agora)"],
-      usuarioFinal ? null : ["Quem", esc(pessoa ? rotuloPessoa(pessoa) : "—")],
+      ["Quem", esc(pessoa ? rotuloPessoa(pessoa) : sessao.nome || "—")],
       ["Equipamento", nomes],
       ["Retirada", reserva() ? quando("retirada") : "Agora"],
       ["Devolver até", quando("devolucao")],
@@ -174,21 +184,42 @@
 
   function textoModeloTermo(modelo) {
     if (typeof modelo === "string") return modelo;
-    return modelo?.texto || modelo?.conteudo || modelo?.clausulas || modelo?.corpo || modelo?.descricao || "";
+    const valor = modelo?.texto || modelo?.conteudo || modelo?.clausulas || modelo?.corpo || modelo?.descricao || modelo?.texto_clausulas || "";
+    return Array.isArray(valor) ? valor.join("\n\n") : valor;
+  }
+
+  function urlModeloTermo(modelo) {
+    if (typeof modelo === "string") return "";
+    return modelo?.url || modelo?.arquivo_url || modelo?.termo_url || modelo?.documento_url || modelo?.visualizacao_url || modelo?.download_url || modelo?.arquivo?.url || "";
   }
 
   async function carregarModeloTermo() {
     const painel = $("modelo-termo-conteudo");
     if (!painel || modeloTermoCarregado || carregandoModeloTermo) return carregandoModeloTermo;
-    painel.textContent = "Carregando o termo oficial…";
+    $("modelo-termo-status").textContent = "Carregando o termo oficial…";
     carregandoModeloTermo = ELO.modeloTermo()
       .then((modelo) => {
         const texto = textoModeloTermo(modelo);
-        painel.textContent = texto || "O servidor não retornou as cláusulas do termo.";
+        const url = urlModeloTermo(modelo);
+        const iframe = $("modelo-termo-iframe");
+        const textoEl = $("modelo-termo-texto");
+        const status = $("modelo-termo-status");
+        const novaGuia = $("modelo-termo-nova-guia");
+        const expandir = $("modelo-termo-expandir");
+        if (url && iframe) {
+          iframe.src = url; iframe.hidden = false; status.hidden = true;
+          if (novaGuia) { novaGuia.href = url; novaGuia.hidden = false; }
+          if (expandir) expandir.hidden = false;
+        } else if (texto && textoEl) {
+          textoEl.textContent = texto; textoEl.hidden = false; status.hidden = true;
+        } else {
+          status.textContent = "O servidor não retornou o documento do termo.";
+        }
         modeloTermoCarregado = true;
       })
       .catch((erro) => {
-        painel.textContent = `Não foi possível carregar o termo oficial: ${erro.message || "tente novamente."}`;
+        const status = $("modelo-termo-status");
+        if (status) { status.hidden = false; status.textContent = `Não foi possível carregar o termo oficial: ${erro.message || "tente novamente."}`; }
       })
       .finally(() => { carregandoModeloTermo = null; });
     return carregandoModeloTermo;
@@ -200,7 +231,7 @@
     form.querySelectorAll("[data-etapa]").forEach((secao) => { secao.hidden = secao.dataset.etapa !== atual; });
     $("etapas").innerHTML = lista.map((etapa, i) => `<li class="${i < indice ? "feita" : i === indice ? "atual" : ""}"${i === indice ? ' aria-current="step"' : ""}><span>${i + 1}</span>${NOMES_ETAPAS[etapa]}</li>`).join("");
     $("voltar").hidden = indice === 0;
-    $("campo-termo").hidden = !usuarioFinal;
+    $("campo-termo").hidden = reserva();
     if ($("assinatura-emprestimo-field")) $("assinatura-emprestimo-field").hidden = atual !== "assinar";
     $("avancar").textContent = atual !== "conferir" && atual !== "assinar" ? "Continuar"
       : atual === "assinar" ? "Assinar e concluir"
@@ -209,6 +240,12 @@
     if (atual === "conferir" || atual === "assinar") desenharResumo();
     if (atual === "assinar") carregarModeloTermo();
   }
+
+  $("modelo-termo-expandir")?.addEventListener("click", (evento) => {
+    const painel = $("modelo-termo-conteudo");
+    painel?.classList.toggle("is-expanded");
+    evento.currentTarget.textContent = painel?.classList.contains("is-expanded") ? "Fechar tela ampla" : "Abrir em tela ampla";
+  });
 
   async function confirmar() {
     const botao = $("avancar");
@@ -227,7 +264,7 @@
         });
         location.href = `reservas.html?salvo=${usuarioFinal ? "pedido" : "confirmada"}`;
       } else {
-        await ELO.registrarEmprestimo({ solicitante_id: String(pessoa.id), equipamentos: ids, prevista, observacoes, assinatura: assinatura?.valor(), termoAprovado: true });
+        await ELO.registrarEmprestimo({ solicitante_id: String(pessoa?.id || sessao.solicitante_id), equipamentos: ids, prevista, observacoes, assinatura: assinatura?.valor(), termoAprovado: true });
         location.href = "emprestimos.html?salvo=registrado";
       }
     } catch (erro) {
@@ -250,6 +287,18 @@
     mostrarEtapa();
   });
   $("solicitante").addEventListener("input", escolherPessoa);
+  $("solicitante").addEventListener("input", desenharSugestoesPessoa);
+  $("solicitante").addEventListener("focus", desenharSugestoesPessoa);
+  $("sugestoes-solicitantes")?.addEventListener("click", (evento) => {
+    const opcao = evento.target.closest("[data-solicitante-id]");
+    if (!opcao) return;
+    const selecionada = pessoas.find((p) => String(p.id) === String(opcao.dataset.solicitanteId));
+    if (!selecionada) return;
+    $("solicitante").value = selecionada.nome || "";
+    escolherPessoa();
+    $("sugestoes-solicitantes").hidden = true;
+  });
+  document.addEventListener("click", (evento) => { if (!evento.target.closest("#solicitante, #sugestoes-solicitantes")) $("sugestoes-solicitantes")?.setAttribute("hidden", ""); });
   $("busca-equip").addEventListener("input", () => { paginaEquipamentos = 1; desenharItens(); });
   // Leitor de código de barras: Enter marca o único resultado, sem avançar.
   $("busca-equip").addEventListener("keydown", (evento) => {
@@ -281,8 +330,6 @@
   (async () => {
     definirDatas();
     mostrarEtapa();
-    if (parametros.get("aviso") === "emprestimo") mensagem("Sua conta não faz empréstimos: quem empresta é a equipe. Aqui você pede uma reserva.", "info");
-
     try {
       equipamentos = await ELO.equipamentos();
       paginaEquipamentos = 1;
@@ -297,12 +344,17 @@
       mensagem(`Não foi possível carregar os equipamentos: ${erro.message}`);
     }
 
-    if (usuarioFinal) return;
+    if (usuarioFinal) {
+      pessoa = sessao.solicitante_id ? { id: sessao.solicitante_id, nome: sessao.nome, email: sessao.email } : null;
+      if (!reserva() && !pessoa) mensagem("Não foi possível identificar o cadastro de solicitante desta conta.");
+      return;
+    }
     try {
       pessoas = (await ELO.solicitantes()).filter((p) => p.ativo !== false);
       const nome = parametros.get("matricula") || parametros.get("nome");
       if (nome) $("solicitante").value = nome;
       escolherPessoa();
+      desenharSugestoesPessoa();
     } catch (erro) {
       mensagem(`Não foi possível carregar as pessoas: ${erro.message}`);
     }

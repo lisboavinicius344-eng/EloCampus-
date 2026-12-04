@@ -11,11 +11,11 @@
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../assets/css/emprestimos.css?v=2026.11.26.5">
   <link rel="stylesheet" href="../assets/css/style.css?v=2026.11.18.3">
-  <link rel="stylesheet" href="../assets/css/novo-emprestimo.css?v=2026.12.05.2">
+  <link rel="stylesheet" href="../assets/css/novo-emprestimo.css?v=2026.12.05.3">
   <link rel="stylesheet" href="../assets/css/layout.css?v=2026.12.02.5">
   <link rel="stylesheet" href="../assets/css/salz-bridge.css?v=2026.11.18.3">
   <link rel="stylesheet" href="../assets/css/page-polish.css?v=2026.11.26.5">
-  <link rel="stylesheet" href="../assets/css/documentos-termos.css?v=2026.12.05.2">
+  <link rel="stylesheet" href="../assets/css/documentos-termos.css?v=2026.12.05.3">
 </head>
 <body class="novo-emprestimo-page" data-pagina="emprestimos" data-tipo="emprestimo">
   <div class="app">
@@ -40,6 +40,7 @@
             <div class="field">
               <label for="solicitante">Nome, matrícula ou e-mail</label>
               <input class="input input-block" id="solicitante" type="search" autocomplete="off" placeholder="Digite o nome, matrícula ou e-mail completo">
+              <div id="sugestoes-solicitantes" class="suggestions-list" role="listbox" hidden></div>
             </div>
             <p id="pessoa-escolhida" class="muted pessoa-digitada" aria-live="polite">Digite os dados do solicitante para localizar o cadastro.</p>
           </section>
@@ -86,8 +87,9 @@
           <section class="etapa" data-etapa="assinar" hidden>
             <h2>Assine o termo de compromisso</h2>
             <div class="term-copy" aria-label="Cláusulas do termo de compromisso">
-              <strong>Cláusulas do termo de compromisso</strong>
-              <div id="modelo-termo-conteudo" class="term-copy-content" aria-live="polite">Carregando o termo oficial…</div>
+              <strong>Termo de compromisso</strong>
+              <div class="term-document-actions"><a id="modelo-termo-nova-guia" class="btn btn-line btn-sm" target="_blank" rel="noopener" hidden>Nova guia</a><button id="modelo-termo-expandir" class="btn btn-line btn-sm" type="button" hidden>Abrir em tela ampla</button></div>
+              <div id="modelo-termo-conteudo" class="term-copy-content" aria-live="polite"><iframe id="modelo-termo-iframe" title="Termo de compromisso" loading="lazy" hidden></iframe><pre id="modelo-termo-texto" hidden></pre><span id="modelo-termo-status">Carregando o termo oficial…</span></div>
             </div>
             <fieldset class="signature-field" id="assinatura-emprestimo-field">
               <legend>Assinatura presencial</legend>
@@ -110,9 +112,9 @@
   <script src="../assets/js/layout.js?v=2026.12.02.5"></script>
   <script src="../assets/js/visuais.js?v=2026.11.18.3"></script>
   <script src="../assets/js/runtime-config.js?v=2026.11.18.3"></script>
-  <script src="../assets/js/api.js?v=2026.12.05.2"></script>
-  <script src="../assets/js/assinatura-campo.js?v=2026.12.05.2"></script>
+  <script src="../assets/js/api.js?v=2026.12.05.3"></script>
+  <script src="../assets/js/assinatura-campo.js?v=2026.12.05.3"></script>
   <script src="../assets/js/salz-actions.js?v=2026.11.18.3"></script>
-  <script src="../assets/js/fluxo-emprestimos.js?v=2026.12.05.2"></script>
+  <script src="../assets/js/fluxo-emprestimos.js?v=2026.12.05.3"></script>
 </body>
 </html>
