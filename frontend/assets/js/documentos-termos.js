@@ -33,8 +33,8 @@
   function termoMarkup({ registroId }) {
     return `<section class="term-documents-panel documents-panel" data-term-panel data-registro-tipo="emprestimo" data-registro-id="${esc(registroId)}" aria-labelledby="termo-titulo">
       <div class="documents-panel-head"><div><span class="panel-kicker">TERMO DO EMPRÉSTIMO</span><h3 id="termo-titulo">Termo de compromisso</h3><p class="muted">Termo já assinado e arquivado. Este espaço serve apenas para conferência e leitura.</p></div><span class="badge badge-off" data-term-status>Consultando…</span></div>
-      <div class="term-content" data-term-content>O PDF assinado será exibido aqui quando o servidor disponibilizar o arquivo.</div>
-      <div class="term-file-viewer term-file-viewer-emprestimo" data-term-file hidden><iframe data-term-frame title="Termo assinado em PDF" loading="lazy"></iframe></div>
+      <div class="term-file-viewer term-file-viewer-compact" data-term-file-viewer hidden><iframe data-term-file title="Termo assinado em PDF" loading="lazy"></iframe></div>
+      <div class="term-content" data-term-content>O arquivo assinado do termo será exibido aqui quando o servidor disponibilizar o registro.</div>
       <p class="term-approval-note" data-term-date></p><p class="term-approval-note" data-term-approval></p>
       <div class="term-actions"><a class="btn btn-line btn-sm" data-term-link target="_blank" rel="noopener" hidden>Visualizar termo em nova guia</a><button class="btn btn-line btn-sm" type="button" data-term-qr hidden>Mostrar QR Code</button></div>
       <div class="term-qr" data-term-qr-box hidden><img data-term-qr-image alt="QR Code para visualizar o termo"><p class="muted small">Aponte a câmera do celular para abrir o termo.</p></div>
@@ -59,14 +59,15 @@
     area.querySelector("[data-term-date]").textContent = termo.assinado_em ? `Assinado em ${fmt(termo.assinado_em)}` : termo.aprovado_em ? `Aprovado em ${fmt(termo.aprovado_em)}` : termo.gerado_em || termo.criado_em ? `Registrado em ${fmt(termo.gerado_em || termo.criado_em)}` : "";
     area.querySelector("[data-term-approval]").textContent = termo.aprovado || termo.termo_aprovado || termo.aprovado_em ? "Confirmação registrada e vinculada a este empréstimo." : "";
     const conteudo = termo.conteudo || termo.texto || termo.corpo || termo.descricao;
-    const url = termo.documento_assinado_url || termo.arquivo_assinado_url || termo.pdf_url || termo.assinado_url || termo.url || termo.arquivo_url || termo.termo_url || termo.documento_url || termo.visualizacao_url || termo.download_url || termo.documento?.url || termo.arquivo?.url;
-    const viewer = area.querySelector("[data-term-file]");
-    const frame = area.querySelector("[data-term-frame]");
-    if (url && viewer && frame) { frame.src = url; viewer.hidden = false; }
+    const url = termo.assinado_url || termo.pdf_url || termo.arquivo_assinado_url || termo.documento_assinado_url || termo.url || termo.arquivo_url || termo.termo_url || termo.documento_url || termo.visualizacao_url || termo.download_url || termo.arquivo?.assinado_url || termo.arquivo?.url;
+    const mime = String(termo.content_type || termo.mime_type || termo.tipo_arquivo || "").toLowerCase();
+    const ehPdf = mime === "application/pdf" || /\.pdf(?:[?#]|$)/i.test(String(url || ""));
+    const viewer = area.querySelector("[data-term-file-viewer]");
+    const frame = area.querySelector("[data-term-file]");
     const content = area.querySelector("[data-term-content]");
-    if (url) content.textContent = key === "assinado" || key === "aprovado" ? "Termo assinado em PDF. Use a visualização abaixo ou abra o arquivo em uma nova guia." : "Arquivo oficial do termo. Use a visualização abaixo ou abra o arquivo em uma nova guia.";
-    else if (conteudo) content.textContent = `O PDF assinado ainda não foi disponibilizado pela API. Texto de referência:\n\n${conteudo}`;
-    const link = area.querySelector("[data-term-link]"); link.hidden = !url; if (url) { link.href = url; link.textContent = "Abrir PDF assinado"; }
+    if (ehPdf && url && viewer && frame) { frame.src = url; viewer.hidden = false; content.hidden = true; }
+    else if (content) { content.hidden = false; content.textContent = conteudo || (url ? "O arquivo assinado está disponível nos botões abaixo." : "O servidor ainda não disponibilizou o arquivo assinado deste termo."); }
+    const link = area.querySelector("[data-term-link]"); link.hidden = !url; if (url) link.href = url;
     const qr = area.querySelector("[data-term-qr]"); qr.hidden = !url; if (url) qr.dataset.url = url;
   }
   async function carregarTermo(area) { try { atualizarTermo(area, await ELO.termoEmprestimo(area.dataset.registroId)); } catch (erro) { feedback(area, mensagemErro(erro), "error"); } }

@@ -136,10 +136,6 @@ a.nav-item:hover {
 .user-info small {
   color: var(--muted);
   font-size: 0.8rem;
-  overflow: visible;
-  text-overflow: clip;
-  white-space: normal;
-  overflow-wrap: anywhere;
 }
 .user-out {
   margin-left: auto;

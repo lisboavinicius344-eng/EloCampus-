@@ -57,12 +57,12 @@ select.input {
 .table-eq .eq-mini-link {
   display: inline-flex;
   vertical-align: middle;
-  border-radius: 10px;
   text-decoration: none;
 }
-.table-eq .eq-mini-link:focus-visible {
-  outline: 2px solid var(--cyan);
-  outline-offset: 3px;
+.table-eq .eq-mini-link:focus-visible .eq-mini,
+.table-eq .eq-mini-link:hover .eq-mini {
+  border-color: var(--cyan);
+  box-shadow: 0 0 0 3px rgba(34, 211, 238, .18);
 }
 .table-eq .col-acao {
   text-align: right;
@@ -691,9 +691,6 @@ body[data-pagina="equipamentos"] .table-scroll-top { display: none !important; }
   body[data-pagina="equipamentos"] .table-eq td.cell-nome .eq-mini {
     flex: 0 0 auto;
     margin-right: 0;
-  }
-  body[data-pagina="equipamentos"] .table-eq td.cell-nome .eq-mini-link {
-    flex: 0 0 auto;
   }
   body[data-pagina="equipamentos"] .table-eq td.cell-nome .link-item {
     min-width: 0;

@@ -75,9 +75,10 @@
       const id = String(e.id);
       const marcado = selecionados.has(id);
       const situacao = e.situacao === "emprestado" ? "Emprestado agora" : "Disponível";
+      const imagem = e.imagem || e.foto;
       return `<label class="item-opcao${marcado ? " marcado" : ""}">
         <input type="checkbox" value="${esc(id)}"${marcado ? " checked" : ""}${!marcado && cheio ? " disabled" : ""}>
-        ${e.imagem ? `<img class="item-opcao-imagem" src="${esc(e.imagem)}" alt="" loading="lazy">` : `<span class="item-opcao-imagem item-opcao-placeholder" aria-hidden="true">${ELO_VISUAIS.categoria(e.categoria)[0]}</span>`}
+        <span class="item-opcao-imagem">${imagem ? `<img src="${esc(imagem)}" alt="" loading="lazy" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span hidden aria-hidden="true">▣</span>` : '<span aria-hidden="true">▣</span>'}</span>
         <span><strong>${esc(e.nome)}</strong><small>${esc(e.patrimonio || "sem patrimônio")}</small></span>
         <span class="pill ${e.situacao === "emprestado" ? "pill-warn" : "pill-ok"}">${situacao}</span>
       </label>`;
@@ -91,13 +92,12 @@
 
   function escolherPessoa() {
     const termo = norm($("solicitante").value);
-    const camposBusca = [(p) => p.matricula, (p) => p.email, (p) => p.nome, (p) => rotuloPessoa(p), (p) => p.id];
-    const correspondentes = termo
-      ? pessoas.filter((p) => camposBusca.some((campo) => norm(campo(p)) === termo || norm(campo(p)).includes(termo)))
+    const iguais = (campo) => pessoas.filter((p) => termo && norm(campo(p)) === termo);
+    // O cadastro pode ser encontrado por qualquer identificador; nomes homônimos exigem escolha explícita.
+    const candidatos = termo
+      ? [p => p.matricula, p => p.email, p => p.nome, p => p.id].map(iguais).find((achadas) => achadas.length === 1) || []
       : [];
-    const unicos = [...new Map(correspondentes.map((p) => [String(p.id), p])).values()];
-    // Nome completo, matrícula ou e-mail podem ser digitados livremente; bloqueamos apenas homônimos.
-    pessoa = unicos.length === 1 ? unicos[0] : null;
+    pessoa = candidatos[0] || null;
     $("pessoa-escolhida").textContent = pessoa
       ? `Selecionado: ${rotuloPessoa(pessoa)}${pessoa.tipo ? ` (${pessoa.tipo})` : ""}`
       : termo ? "Nenhum cadastro único corresponde ao texto digitado. Confira o nome, matrícula ou e-mail." : "Digite uma pessoa cadastrada em Solicitantes.";
@@ -166,7 +166,7 @@
 
   function desenharResumo() {
     const nomes = equipamentos.filter((e) => selecionados.has(String(e.id)))
-      .map((e) => `${e.imagem ? `<img class="resumo-equipamento-imagem" src="${esc(e.imagem)}" alt="" loading="lazy">` : ""}<span><strong>${esc(e.nome)}</strong><small>${esc(e.patrimonio || "sem patrimônio")}</small></span>`).join("<br>");
+      .map((e) => `${esc(e.nome)} <small>${esc(e.patrimonio)}</small>`).join("<br>");
     const quando = (id) => esc(EloUtil.dataHora(new Date($(id).value)));
     const linhas = [
       ["O que", reserva() ? "<strong>Reserva</strong> (para depois)" : "<strong>Empréstimo</strong> (leva agora)"],
@@ -266,7 +266,11 @@
         });
         location.href = `reservas.html?salvo=${usuarioFinal ? "pedido" : "confirmada"}`;
       } else {
-        await ELO.registrarEmprestimo({ solicitante_id: String(pessoa?.id || sessao.solicitante_id), equipamentos: ids, prevista, observacoes, assinatura: assinatura?.valor(), termoAprovado: true });
+        const resposta = await ELO.registrarEmprestimo({ solicitante_id: String(pessoa?.id || sessao.solicitante_id), equipamentos: ids, prevista, observacoes, assinatura: assinatura?.valor(), termoAprovado: true });
+        const emprestimoId = resposta?.emprestimo?.id ?? resposta?.id;
+        if (emprestimoId && typeof ELO.gerarTermoEmprestimo === "function") {
+          try { await ELO.gerarTermoEmprestimo(emprestimoId); } catch (_) { /* a criação continua; o painel informa se o arquivo ainda não estiver disponível */ }
+        }
         location.href = "emprestimos.html?salvo=registrado";
       }
     } catch (erro) {
@@ -296,7 +300,6 @@
     if (!opcao) return;
     const selecionada = pessoas.find((p) => String(p.id) === String(opcao.dataset.solicitanteId));
     if (!selecionada) return;
-    pessoa = selecionada;
     $("solicitante").value = selecionada.nome || "";
     escolherPessoa();
     $("sugestoes-solicitantes").hidden = true;

@@ -21,8 +21,6 @@
   ];
   let aba = null;
   let reservas = [];
-  let entregaAtual = null;
-  let assinaturaEntrega = null;
 
   function situacao(r) {
     const status = String(r.status || "").toLowerCase();
@@ -60,21 +58,6 @@
     }
   }
 
-  function fecharEntrega() {
-    $("modal-entrega")?.setAttribute("hidden", "");
-    assinaturaEntrega?.limpar();
-    assinaturaEntrega = null;
-    entregaAtual = null;
-  }
-
-  function abrirEntrega(reserva, botaoOrigem, resumo) {
-    entregaAtual = { reserva, botaoOrigem };
-    $("entrega-resumo").textContent = `${resumo.replace(/\n/g, " · ")} A pessoa deve assinar abaixo antes da entrega.`;
-    $("modal-entrega").hidden = false;
-    assinaturaEntrega = window.ELOAssinatura?.criar("assinatura-entrega");
-    $("confirmar-entrega")?.focus();
-  }
-
   function botoesDe(r) {
     const botoes = [];
     const botao = (texto, classe, aoClicar) => {
@@ -98,7 +81,9 @@
     }
     if (equipe && r.status === "aprovada") {
       const entregar = botao("Entregar agora", "btn-primary", (b) => {
-        if (podeRetirar(r)) abrirEntrega(r, b, `Devolução até ${data(r.data_fim)}.\n\n${resumo}`);
+        if (confirm(`Entregar o equipamento agora? A reserva vira um empréstimo, com devolução até ${data(r.data_fim)}.\n\n${resumo}`)) {
+          executar(b, () => ELO.retirarReserva(r.id, {}), "Equipamento entregue. Agora ele aparece em Empréstimos.");
+        }
       });
       entregar.disabled = !podeRetirar(r);
     }
@@ -164,24 +149,6 @@
     if (!botao) return;
     aba = botao.dataset.aba;
     desenhar();
-  });
-
-  $("cancelar-entrega")?.addEventListener("click", fecharEntrega);
-  $("modal-entrega")?.addEventListener("click", (evento) => { if (evento.target.id === "modal-entrega") fecharEntrega(); });
-  $("confirmar-entrega")?.addEventListener("click", async () => {
-    if (!entregaAtual) return;
-    const botao = $("confirmar-entrega");
-    if (!assinaturaEntrega?.temConteudo()) { aviso("Desenhe a assinatura da pessoa antes de concluir a entrega.", "error"); return; }
-    botao.disabled = true;
-    try {
-      await ELO.retirarReserva(entregaAtual.reserva.id, { assinatura: assinaturaEntrega.valor(), termo_aprovado: true });
-      fecharEntrega();
-      aviso("Equipamento entregue. O empréstimo e o termo foram registrados.");
-      await carregar();
-    } catch (erro) {
-      aviso(erro.message || "Não foi possível registrar a entrega.", "error");
-      botao.disabled = false;
-    }
   });
 
   if (!equipe) {

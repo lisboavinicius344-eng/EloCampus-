@@ -105,7 +105,7 @@
     const lista = filtrar().sort(comparar);
     const filtrando = lista.length !== todos.length;
     const totalPaginas = Math.max(1, Math.ceil(lista.length / TAMANHO_PAGINA));
-    paginaAtual = Math.max(1, Math.min(paginaAtual, totalPaginas));
+    paginaAtual = Math.min(paginaAtual, totalPaginas);
     const inicio = (paginaAtual - 1) * TAMANHO_PAGINA;
     const visiveis = lista.slice(inicio, inicio + TAMANHO_PAGINA);
     $("contagem").textContent = lista.length === 1
