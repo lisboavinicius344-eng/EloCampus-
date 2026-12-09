@@ -6,7 +6,7 @@
   <link rel="icon" href="../assets/img/logo.png">
   <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-  <link rel="stylesheet" href="../assets/css/style.css?v=2026.12.04.5"><link rel="stylesheet" href="../assets/css/documentos-termos.css?v=2026.12.09.1">
+  <link rel="stylesheet" href="../assets/css/style.css?v=2026.12.04.5"><link rel="stylesheet" href="../assets/css/documentos-termos.css?v=2026.12.09.2">
 </head>
 <body data-publico="true" class="signature-page">
   <main class="signature-shell">
@@ -23,6 +23,8 @@
         <div class="term-qr" id="termo-qr-box" hidden><img id="termo-qr-image" alt="QR Code para abrir a assinatura"><p class="muted small">Escaneie para abrir este fluxo de assinatura em outro dispositivo.</p></div>
       </section>
       <form id="termo-form" hidden>
+        <button class="btn btn-line btn-sm signature-collapse" id="alternar-opcoes-assinatura" type="button" aria-expanded="true" aria-controls="opcoes-assinatura">Recolher opções de assinatura</button>
+        <div id="opcoes-assinatura" class="signature-methods-panel">
         <fieldset class="signature-field"><legend>Escolha como assinar</legend>
           <div class="signature-methods" role="tablist" aria-label="Método de assinatura">
             <button class="signature-method is-active" type="button" data-sign-method="desenho" role="tab" aria-selected="true">Desenhar assinatura</button>
@@ -34,6 +36,7 @@
           <div data-method-panel="govbr" hidden><p class="muted">A autenticação e a assinatura serão concluídas no ambiente oficial gov.br.</p><button class="btn btn-line" id="assinar-govbr" type="button">Continuar com gov.br</button></div>
         </fieldset>
         <label class="check-row"><input id="termo-concordo" type="checkbox" required><span>Li o arquivo, conferi as informações e concordo com os termos apresentados.</span></label>
+        </div>
         <button class="btn btn-primary" type="submit">Confirmar assinatura</button>
       </form>
       <p class="muted signature-note">A validade, autenticação e registro da assinatura são processados pelo serviço integrado ao ELO Campus.</p>
@@ -42,6 +45,6 @@
   <dialog id="termo-leitor" class="term-reader-dialog"><button class="btn btn-line btn-sm" id="termo-fechar-leitor" type="button">Fechar leitura</button><iframe id="termo-frame-ampliado" title="Leitura ampliada do termo"></iframe></dialog>
   <script src="../assets/js/runtime-config.js?v=2026.11.18.3"></script>
   <script src="../assets/js/api.js?v=2026.12.04.5"></script>
-  <script src="../assets/js/termo-assinatura.js?v=2026.12.05.2"></script>
+  <script src="../assets/js/termo-assinatura.js?v=2026.12.09.2"></script>
 </body>
 </html>

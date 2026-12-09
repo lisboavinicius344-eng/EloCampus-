@@ -18,6 +18,12 @@
   $("assinatura-limpar")?.addEventListener("click", () => { contexto?.clearRect(0, 0, canvas.width, canvas.height); possuiAssinatura = false; });
   function selecionarMetodo(novo) { metodo = novo; document.querySelectorAll("[data-sign-method]").forEach((el) => { const ativo = el.dataset.signMethod === novo; el.classList.toggle("is-active", ativo); el.setAttribute("aria-selected", String(ativo)); }); document.querySelectorAll("[data-method-panel]").forEach((el) => { el.hidden = el.dataset.methodPanel !== novo; }); }
   document.querySelectorAll("[data-sign-method]").forEach((el) => el.addEventListener("click", () => selecionarMetodo(el.dataset.signMethod)));
+  $("alternar-opcoes-assinatura")?.addEventListener("click", (event) => {
+    const botao = event.currentTarget, painel = $("opcoes-assinatura"), recolhido = !painel.hidden;
+    painel.hidden = recolhido;
+    botao.setAttribute("aria-expanded", String(!recolhido));
+    botao.textContent = recolhido ? "Expandir opções de assinatura" : "Recolher opções de assinatura";
+  });
   $("assinatura-arquivo")?.addEventListener("change", (event) => { const arquivo = event.target.files?.[0]; $("assinatura-arquivo-info").textContent = arquivo ? `${arquivo.name} · ${(arquivo.size / 1024 / 1024).toFixed(2)} MB` : "Nenhum arquivo selecionado."; });
   function render(termo, mensagem = "") {
     termoAtual = termo;

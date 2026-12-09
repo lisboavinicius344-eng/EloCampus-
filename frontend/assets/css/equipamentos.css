@@ -758,3 +758,7 @@ body[data-pagina="equipamentos"] .table-scroll-top { display: none !important; }
   .lista-paginacao .btn { padding-inline: .7rem; }
   .lista-paginacao .page-number { width: 3.8rem; }
 }
+
+/* Alinhamento da seleção de equipamentos para impressão de etiquetas. */
+.table-eq th.col-selecao,.table-eq td.col-selecao{vertical-align:middle;text-align:center}.table-eq .col-selecao input{display:block;margin:0 auto;transform:none;vertical-align:middle}
+@media(max-width:760px){body[data-pagina="equipamentos"] .table-eq td.col-selecao{top:1rem;right:1rem;display:grid;place-items:center;min-width:1.5rem;min-height:1.5rem}}

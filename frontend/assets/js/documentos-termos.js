@@ -35,6 +35,8 @@
         <label class="field"><span>Até</span><input class="input" type="date" data-documents-to aria-label="Data final"></label>
         <label class="field"><span>Hora mínima</span><input class="input" type="time" data-documents-time-from aria-label="Hora mínima"></label>
         <label class="field"><span>Hora máxima</span><input class="input" type="time" data-documents-time-to aria-label="Hora máxima"></label>
+        <label class="field"><span>Solicitado por</span><input class="input" type="search" data-documents-requester placeholder="Nome do usuário" autocomplete="off"></label>
+        <label class="field"><span>Aprovado por</span><input class="input" type="search" data-documents-approver placeholder="Nome do responsável" autocomplete="off"></label>
         <button class="btn btn-line btn-sm" type="button" data-documents-clear-filters>Limpar filtros</button>
       </div>
       <div class="documents-list" data-documents-list><p class="muted">Carregando documentos…</p></div>
@@ -47,7 +49,7 @@
       <div class="documents-panel-head"><div><span class="panel-kicker">TERMO DO EMPRÉSTIMO</span><h3 id="termo-titulo">Termo de compromisso</h3><p class="muted">Termo já assinado e arquivado. Este espaço serve apenas para conferência e leitura.</p></div><span class="badge badge-off" data-term-status>Consultando…</span></div>
       <div class="term-content" data-term-content>O arquivo do termo será exibido aqui quando o servidor disponibilizar o registro.</div>
       <p class="term-approval-note" data-term-date></p><p class="term-approval-note" data-term-approval></p>
-      <div class="term-actions"><a class="btn btn-line btn-sm" data-term-link target="_blank" rel="noopener" hidden>Visualizar termo em nova guia</a><button class="btn btn-line btn-sm" type="button" data-term-qr hidden>Mostrar QR Code</button></div>
+      <div class="term-actions"><a class="btn btn-line btn-sm" data-term-link target="_blank" rel="noopener" hidden>Visualizar termo em nova guia</a><button class="btn btn-line btn-sm" type="button" data-term-copy-link hidden>Copiar link de assinatura</button><button class="btn btn-line btn-sm" type="button" data-term-qr hidden>Mostrar QR Code</button></div>
       <div class="term-qr" data-term-qr-box hidden><img data-term-qr-image alt="QR Code para visualizar o termo"><p class="muted small">Aponte a câmera do celular para abrir o termo.</p></div>
       <div class="documents-feedback alert" data-documents-feedback role="status" hidden></div>
     </section>`;
@@ -67,13 +69,17 @@
     const ate = valor("[data-documents-to]");
     const horaDe = valor("[data-documents-time-from]");
     const horaAte = valor("[data-documents-time-to]");
+    const requisitante = String(valor("[data-documents-requester]")).toLocaleLowerCase("pt-BR").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    const aprovador = String(valor("[data-documents-approver]")).toLocaleLowerCase("pt-BR").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
     const filtrados = todos.filter((doc) => {
       const data = doc.criado_em || doc.created_at || doc.data_upload;
       const dt = data ? new Date(data) : null;
       const iso = dt && !Number.isNaN(dt.getTime()) ? dt.toISOString().slice(0, 10) : "";
       const hora = dt && !Number.isNaN(dt.getTime()) ? dt.toTimeString().slice(0, 5) : "";
       const texto = [doc.nome, doc.filename, doc.arquivo_nome, doc.tipo_documento, doc.tipo, doc.descricao].join(" ").toLocaleLowerCase("pt-BR").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-      return (!termo || texto.includes(termo)) && (!de || (iso && iso >= de)) && (!ate || (iso && iso <= ate)) && (!horaDe || (hora && hora >= horaDe)) && (!horaAte || (hora && hora <= horaAte));
+      const autor = [doc.usuario_requisitante, doc.requisitado_por, doc.solicitado_por, doc.usuario_nome, doc.criado_por_nome, doc.usuario?.nome, doc.criador?.nome].filter(Boolean).join(" ").toLocaleLowerCase("pt-BR").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+      const aprovadorDoc = [doc.aprovado_por, doc.aprovador_nome, doc.responsavel_aprovacao, doc.aprovacao_usuario, doc.aprovador?.nome].filter(Boolean).join(" ").toLocaleLowerCase("pt-BR").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+      return (!termo || texto.includes(termo)) && (!requisitante || autor.includes(requisitante)) && (!aprovador || aprovadorDoc.includes(aprovador)) && (!de || (iso && iso >= de)) && (!ate || (iso && iso <= ate)) && (!horaDe || (hora && hora >= horaDe)) && (!horaAte || (hora && hora <= horaAte));
     });
     if (!todos.length) { lista.innerHTML = '<p class="muted">Nenhum documento associado a este solicitante.</p>'; return; }
     if (!filtrados.length) { lista.innerHTML = '<p class="muted">Nenhum documento corresponde aos filtros informados.</p>'; return; }
@@ -90,10 +96,21 @@
     const url = termo.url || termo.arquivo_url || termo.termo_url || termo.documento_url || termo.visualizacao_url || termo.download_url;
     const link = area.querySelector("[data-term-link]"); link.hidden = !url; if (url) link.href = url;
     const qr = area.querySelector("[data-term-qr]"); qr.hidden = !url; if (url) qr.dataset.url = url;
+    const assinaturaUrl = termo.assinatura_url || termo.link_assinatura || termo.url_assinatura;
+    const copiar = area.querySelector("[data-term-copy-link]"); copiar.hidden = !assinaturaUrl; if (assinaturaUrl) copiar.dataset.url = assinaturaUrl;
   }
   async function carregarTermo(area) { try { atualizarTermo(area, await ELO.termoEmprestimo(area.dataset.registroId)); } catch (erro) { feedback(area, mensagemErro(erro), "error"); } }
   function prepararTermo(area) {
     area.querySelector("[data-term-qr]")?.addEventListener("click", (event) => { const box = area.querySelector("[data-term-qr-box]"), url = event.currentTarget.dataset.url; if (!url) return; box.hidden = !box.hidden; if (!box.hidden) box.querySelector("[data-term-qr-image]").src = qrImagem(url); });
+    area.querySelector("[data-term-copy-link]")?.addEventListener("click", async (event) => {
+      const button = event.currentTarget, url = button.dataset.url;
+      if (!url) return;
+      try {
+        if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(url);
+        else { const campo = document.createElement("textarea"); campo.value = url; campo.setAttribute("readonly", ""); campo.style.position = "absolute"; campo.style.left = "-9999px"; document.body.append(campo); campo.select(); const ok = document.execCommand("copy"); campo.remove(); if (!ok) throw new Error("Não foi possível copiar automaticamente."); }
+        feedback(area, "Link individual de assinatura copiado. Ele pode ser aberto em celular ou computador.", "ok");
+      } catch (erro) { feedback(area, "Não foi possível copiar o link. Abra o termo e copie o endereço disponibilizado pelo servidor.", "error"); }
+    });
     carregarTermo(area);
   }
   async function carregarPainel(painel) { try { painel._documentos = await ELO.documentosRegistro(painel.dataset.registroTipo, painel.dataset.registroId); renderDocs(painel, painel._documentos); } catch (erro) { painel.querySelector("[data-documents-list]").innerHTML = `<p class="muted">${esc(mensagemErro(erro))}</p>`; } }

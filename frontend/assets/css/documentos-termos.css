@@ -12,3 +12,7 @@
 .lista-paginacao .btn:first-child{grid-column:auto;grid-row:auto;justify-self:start}
 .lista-paginacao .btn:last-child{grid-column:auto;grid-row:auto;justify-self:end}
 @media(max-width:700px){.lista-paginacao{grid-template-columns:1fr auto 1fr;min-height:4rem}.lista-paginacao label{grid-column:auto;grid-row:auto}.lista-paginacao .btn{width:6.5rem;min-width:6.5rem}}
+
+/* Ajustes de leitura, filtros e recolhimento de assinatura. */
+.documents-filters{grid-template-columns:repeat(auto-fit,minmax(145px,1fr))}.documents-filters .field:first-child{grid-column:span 2}.term-content{min-width:0;max-width:100%;white-space:pre-wrap;overflow-wrap:anywhere;word-break:normal;hyphens:auto;line-height:1.6}.term-documents-panel,.term-content{box-sizing:border-box}.signature-collapse{margin:.25rem 0 .75rem}.signature-methods-panel[hidden]{display:none!important}#assinatura-devolucao-field{box-sizing:border-box;min-width:0;width:100%;padding:1.1rem 1.15rem 1.25rem}#assinatura-devolucao-field legend{float:none;width:auto;max-width:100%;padding:0 .45rem;line-height:1.35;white-space:normal}#assinatura-devolucao-field .signature-pad-wrap{width:100%;min-width:0}#assinatura-devolucao-field .signature-pad-wrap canvas{max-width:100%;box-sizing:border-box}
+@media(max-width:700px){.documents-filters .field:first-child{grid-column:auto}}
