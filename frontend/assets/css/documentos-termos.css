@@ -12,3 +12,8 @@
 .lista-paginacao .btn:first-child{grid-column:auto;grid-row:auto;justify-self:start}
 .lista-paginacao .btn:last-child{grid-column:auto;grid-row:auto;justify-self:end}
 @media(max-width:700px){.lista-paginacao{grid-template-columns:1fr auto 1fr;min-height:4rem}.lista-paginacao label{grid-column:auto;grid-row:auto}.lista-paginacao .btn{width:6.5rem;min-width:6.5rem}}
+
+/* PDF final assinado no histórico do empréstimo. */
+.term-file-viewer-emprestimo { margin-top: .75rem; border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: #fff; }
+.term-file-viewer-emprestimo iframe { display: block; width: 100%; height: min(62vh, 620px); border: 0; }
+.term-documents-panel [data-term-status] { white-space: normal; overflow-wrap: anywhere; text-align: center; }

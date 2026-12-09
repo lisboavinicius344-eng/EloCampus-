@@ -74,7 +74,7 @@
     const href = `equipamento-detalhe.html?id=${encodeURIComponent(e.id)}`;
     return `<tr>
       <td class="col-selecao"><input type="checkbox" data-selecionar="${esc(e.id)}" aria-label="Selecionar ${esc(e.nome)} para etiqueta"${selecionados.has(String(e.id)) ? " checked" : ""}></td>
-      <td class="cell-nome"><span class="eq-mini eq-cond-${esc(cond)}" title="${esc(visual[1])}">${visual[0]}</span><a class="link-item" href="${href}">${esc(e.nome)}</a></td>
+      <td class="cell-nome"><a class="eq-mini-link" href="${href}" aria-label="Abrir detalhes de ${esc(e.nome)}"><span class="eq-mini eq-cond-${esc(cond)}" title="${esc(visual[1])}">${visual[0]}</span></a><a class="link-item" href="${href}">${esc(e.nome)}</a></td>
       <td data-label="Patrimônio">${esc(e.patrimonio)}</td>
       <td data-label="Categoria">${esc(e.categoria)}</td>
       <td data-label="Setor">${esc(e.setor)}</td>
@@ -105,7 +105,7 @@
     const lista = filtrar().sort(comparar);
     const filtrando = lista.length !== todos.length;
     const totalPaginas = Math.max(1, Math.ceil(lista.length / TAMANHO_PAGINA));
-    paginaAtual = Math.min(paginaAtual, totalPaginas);
+    paginaAtual = Math.max(1, Math.min(paginaAtual, totalPaginas));
     const inicio = (paginaAtual - 1) * TAMANHO_PAGINA;
     const visiveis = lista.slice(inicio, inicio + TAMANHO_PAGINA);
     $("contagem").textContent = lista.length === 1

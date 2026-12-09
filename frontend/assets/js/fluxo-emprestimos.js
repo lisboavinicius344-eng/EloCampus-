@@ -77,6 +77,7 @@
       const situacao = e.situacao === "emprestado" ? "Emprestado agora" : "Disponível";
       return `<label class="item-opcao${marcado ? " marcado" : ""}">
         <input type="checkbox" value="${esc(id)}"${marcado ? " checked" : ""}${!marcado && cheio ? " disabled" : ""}>
+        ${e.imagem ? `<img class="item-opcao-imagem" src="${esc(e.imagem)}" alt="" loading="lazy">` : `<span class="item-opcao-imagem item-opcao-placeholder" aria-hidden="true">${ELO_VISUAIS.categoria(e.categoria)[0]}</span>`}
         <span><strong>${esc(e.nome)}</strong><small>${esc(e.patrimonio || "sem patrimônio")}</small></span>
         <span class="pill ${e.situacao === "emprestado" ? "pill-warn" : "pill-ok"}">${situacao}</span>
       </label>`;
@@ -90,12 +91,13 @@
 
   function escolherPessoa() {
     const termo = norm($("solicitante").value);
-    const iguais = (campo) => pessoas.filter((p) => norm(campo(p)) === termo);
-    // Pelo nome só vale se não houver homônimo.
-    pessoa = termo
-      ? [rotuloPessoa, (p) => p.matricula, (p) => p.email, (p) => p.nome, (p) => p.id]
-        .map(iguais).find((achadas) => achadas.length === 1)?.[0] || null
-      : null;
+    const camposBusca = [(p) => p.matricula, (p) => p.email, (p) => p.nome, (p) => rotuloPessoa(p), (p) => p.id];
+    const correspondentes = termo
+      ? pessoas.filter((p) => camposBusca.some((campo) => norm(campo(p)) === termo || norm(campo(p)).includes(termo)))
+      : [];
+    const unicos = [...new Map(correspondentes.map((p) => [String(p.id), p])).values()];
+    // Nome completo, matrícula ou e-mail podem ser digitados livremente; bloqueamos apenas homônimos.
+    pessoa = unicos.length === 1 ? unicos[0] : null;
     $("pessoa-escolhida").textContent = pessoa
       ? `Selecionado: ${rotuloPessoa(pessoa)}${pessoa.tipo ? ` (${pessoa.tipo})` : ""}`
       : termo ? "Nenhum cadastro único corresponde ao texto digitado. Confira o nome, matrícula ou e-mail." : "Digite uma pessoa cadastrada em Solicitantes.";
@@ -164,7 +166,7 @@
 
   function desenharResumo() {
     const nomes = equipamentos.filter((e) => selecionados.has(String(e.id)))
-      .map((e) => `${esc(e.nome)} <small>${esc(e.patrimonio)}</small>`).join("<br>");
+      .map((e) => `${e.imagem ? `<img class="resumo-equipamento-imagem" src="${esc(e.imagem)}" alt="" loading="lazy">` : ""}<span><strong>${esc(e.nome)}</strong><small>${esc(e.patrimonio || "sem patrimônio")}</small></span>`).join("<br>");
     const quando = (id) => esc(EloUtil.dataHora(new Date($(id).value)));
     const linhas = [
       ["O que", reserva() ? "<strong>Reserva</strong> (para depois)" : "<strong>Empréstimo</strong> (leva agora)"],
@@ -294,6 +296,7 @@
     if (!opcao) return;
     const selecionada = pessoas.find((p) => String(p.id) === String(opcao.dataset.solicitanteId));
     if (!selecionada) return;
+    pessoa = selecionada;
     $("solicitante").value = selecionada.nome || "";
     escolherPessoa();
     $("sugestoes-solicitantes").hidden = true;

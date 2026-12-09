@@ -163,3 +163,5 @@
 .profile-panel .input[readonly] { min-height: 0; padding: 0; border: 0; background: transparent; box-shadow: none; cursor: default; }
 .profile-panel .btn-alterar-senha { background: transparent; border: 1px solid var(--border); box-shadow: none; }
 .profile-panel .field { align-content: start; }
+.profile-panel .field { min-width: 0; }
+.profile-panel #email { width: 100%; min-width: 0; max-width: 100%; overflow: hidden; text-overflow: clip; font-size: clamp(.78rem, 1.6vw, 1rem); }

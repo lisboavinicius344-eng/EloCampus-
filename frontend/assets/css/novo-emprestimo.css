@@ -356,12 +356,16 @@ body[data-pagina="emprestimos"] .summary { min-width:0; align-self:stretch; }
 .novo-emprestimo-page .equipamentos-paginacao .btn:last-child { justify-self:end; }
 .novo-emprestimo-page [data-etapa="pessoa"] > .field,
 .novo-emprestimo-page [data-etapa="pessoa"] > .pessoa-digitada { width:min(100%, 620px); margin-inline:auto; }
-.novo-emprestimo-page [data-etapa="pessoa"] { text-align:center; }
-.novo-emprestimo-page [data-etapa="pessoa"] #solicitante { text-align:center; }
-.novo-emprestimo-page .item-opcao { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: .8rem; padding: .8rem 1rem; border: 2px solid transparent; border-radius: 14px; background: var(--surface-2); cursor: pointer; }
+.novo-emprestimo-page [data-etapa="pessoa"] { text-align:left; }
+.novo-emprestimo-page [data-etapa="pessoa"] #solicitante { text-align:left; }
+.novo-emprestimo-page .item-opcao { display: grid; grid-template-columns: auto 48px minmax(0, 1fr) auto; align-items: center; gap: .8rem; padding: .8rem 1rem; border: 2px solid transparent; border-radius: 14px; background: var(--surface-2); cursor: pointer; }
 .novo-emprestimo-page .item-opcao.marcado { border-color: var(--cyan); }
 .novo-emprestimo-page .item-opcao input { width: 20px; height: 20px; }
 .novo-emprestimo-page .item-opcao small { display: block; color: var(--text-2); }
+.novo-emprestimo-page .item-opcao-imagem { width: 48px; height: 48px; object-fit: cover; border-radius: 10px; background: var(--surface); border: 1px solid var(--border); }
+.novo-emprestimo-page .item-opcao-placeholder { display: grid; place-items: center; color: var(--text-2); font-size: 1.55rem; font-weight: 700; }
+.novo-emprestimo-page .resumo-equipamento-imagem { width: 38px; height: 38px; object-fit: cover; border-radius: 8px; margin-right: .55rem; vertical-align: middle; }
+.novo-emprestimo-page .resumo dd > span { display: inline-flex; flex-direction: column; vertical-align: middle; }
 .novo-emprestimo-page .datas { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 220px), 1fr)); gap: 1rem; }
 .novo-emprestimo-page .resumo { display: grid; margin: 0; }
 .novo-emprestimo-page .resumo div { display: grid; grid-template-columns: 130px minmax(0, 1fr); gap: 1rem; padding: .7rem 0; border-bottom: 1px solid var(--border); }
