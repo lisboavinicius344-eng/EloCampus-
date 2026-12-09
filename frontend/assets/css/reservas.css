@@ -97,3 +97,8 @@
 .reservas-page .tab[aria-selected="true"] { background: linear-gradient(90deg, var(--purple-deep), var(--purple-light)); color: #fff; }
 .reservas-page .pill { display: inline-block; padding: .3rem .7rem; border-radius: 999px; font-size: .78rem; font-weight: 700; white-space: nowrap; }
 @media (max-width: 600px) { .reservas-page #res-abas { border-radius: 18px; } }
+
+/* Entrega presencial: assinatura antes de converter a reserva em empréstimo. */
+.entrega-modal { width: min(760px, calc(100vw - 2rem)); max-height: min(90vh, 760px); overflow: auto; }
+.entrega-modal .signature-field { margin: 1rem 0; }
+.entrega-modal .form-actions { justify-content: flex-end; }
