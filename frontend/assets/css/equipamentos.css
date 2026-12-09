@@ -758,9 +758,3 @@ body[data-pagina="equipamentos"] .table-scroll-top { display: none !important; }
   .lista-paginacao .btn { padding-inline: .7rem; }
   .lista-paginacao .page-number { width: 3.8rem; }
 }
-
-
-/* Alinhamento preciso dos controles de seleção com as linhas da tabela. */
-body[data-pagina="equipamentos"] .table-eq th.col-selecao,
-body[data-pagina="equipamentos"] .table-eq td.col-selecao { box-sizing:border-box; padding-inline:0; text-align:center; vertical-align:middle; }
-body[data-pagina="equipamentos"] .table-eq .col-selecao input { display:block; margin:0 auto; vertical-align:middle; }

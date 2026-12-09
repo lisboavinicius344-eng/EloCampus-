@@ -35,8 +35,6 @@
         <label class="field"><span>Até</span><input class="input" type="date" data-documents-to aria-label="Data final"></label>
         <label class="field"><span>Hora mínima</span><input class="input" type="time" data-documents-time-from aria-label="Hora mínima"></label>
         <label class="field"><span>Hora máxima</span><input class="input" type="time" data-documents-time-to aria-label="Hora máxima"></label>
-        ${registroTipo !== "solicitante" ? '<label class="field"><span>Requisitado por</span><select class="input" data-documents-requester><option value="">Todos</option></select></label>' : ""}
-        <label class="field"><span>Aprovado por</span><select class="input" data-documents-approver><option value="">Todos</option></select></label>
         <button class="btn btn-line btn-sm" type="button" data-documents-clear-filters>Limpar filtros</button>
       </div>
       <div class="documents-list" data-documents-list><p class="muted">Carregando documentos…</p></div>
@@ -69,24 +67,13 @@
     const ate = valor("[data-documents-to]");
     const horaDe = valor("[data-documents-time-from]");
     const horaAte = valor("[data-documents-time-to]");
-    const requisitante = valor("[data-documents-requester]");
-    const aprovador = valor("[data-documents-approver]");
-    const nomePessoa = (obj, campos) => {
-      for (const campo of campos) {
-        const valorCampo = campo.split(".").reduce((atual, chave) => atual?.[chave], obj);
-        if (valorCampo !== undefined && valorCampo !== null && String(valorCampo).trim()) return String(valorCampo).trim();
-      }
-      return "";
-    };
     const filtrados = todos.filter((doc) => {
       const data = doc.criado_em || doc.created_at || doc.data_upload;
       const dt = data ? new Date(data) : null;
-      const iso = dt && !Number.isNaN(dt.getTime()) ? `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}` : "";
-      const hora = dt && !Number.isNaN(dt.getTime()) ? `${String(dt.getHours()).padStart(2, "0")}:${String(dt.getMinutes()).padStart(2, "0")}` : "";
-      const quemRequisitou = nomePessoa(doc, ["requisitado_por_nome", "requisitante_nome", "usuario_nome", "criado_por_nome", "requisitado_por.nome", "requisitante.nome", "usuario.nome", "criado_por.nome"]);
-      const quemAprovou = nomePessoa(doc, ["aprovado_por_nome", "aprovador_nome", "responsavel_aprovacao_nome", "aprovado_por.nome", "aprovador.nome", "responsavel_aprovacao.nome"]);
-      const texto = [doc.nome, doc.filename, doc.arquivo_nome, doc.tipo_documento, doc.tipo, doc.descricao, quemRequisitou, quemAprovou].join(" ").toLocaleLowerCase("pt-BR").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-      return (!termo || texto.includes(termo)) && (!de || (iso && iso >= de)) && (!ate || (iso && iso <= ate)) && (!horaDe || (hora && hora >= horaDe)) && (!horaAte || (hora && hora <= horaAte)) && (!requisitante || quemRequisitou === requisitante) && (!aprovador || quemAprovou === aprovador);
+      const iso = dt && !Number.isNaN(dt.getTime()) ? dt.toISOString().slice(0, 10) : "";
+      const hora = dt && !Number.isNaN(dt.getTime()) ? dt.toTimeString().slice(0, 5) : "";
+      const texto = [doc.nome, doc.filename, doc.arquivo_nome, doc.tipo_documento, doc.tipo, doc.descricao].join(" ").toLocaleLowerCase("pt-BR").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+      return (!termo || texto.includes(termo)) && (!de || (iso && iso >= de)) && (!ate || (iso && iso <= ate)) && (!horaDe || (hora && hora >= horaDe)) && (!horaAte || (hora && hora <= horaAte));
     });
     if (!todos.length) { lista.innerHTML = '<p class="muted">Nenhum documento associado a este solicitante.</p>'; return; }
     if (!filtrados.length) { lista.innerHTML = '<p class="muted">Nenhum documento corresponde aos filtros informados.</p>'; return; }
@@ -109,33 +96,14 @@
     area.querySelector("[data-term-qr]")?.addEventListener("click", (event) => { const box = area.querySelector("[data-term-qr-box]"), url = event.currentTarget.dataset.url; if (!url) return; box.hidden = !box.hidden; if (!box.hidden) box.querySelector("[data-term-qr-image]").src = qrImagem(url); });
     carregarTermo(area);
   }
-  function preencherFiltroPessoa(painel, seletor, campos) {
-    const select = painel.querySelector(seletor);
-    if (!select) return;
-    const atual = select.value;
-    const nomes = [...new Set((painel._documentos || []).map((doc) => campos.reduce((valor, campo) => {
-      const achado = campo.split(".").reduce((obj, chave) => obj?.[chave], doc);
-      return valor || (achado == null ? "" : String(achado).trim());
-    }, "")).filter(Boolean))].sort((a, b) => a.localeCompare(b, "pt-BR"));
-    select.replaceChildren(new Option("Todos", ""), ...nomes.map((nome) => new Option(nome, nome)));
-    select.value = nomes.includes(atual) ? atual : "";
-  }
-  async function carregarPainel(painel) {
-    try {
-      painel._documentos = await ELO.documentosRegistro(painel.dataset.registroTipo, painel.dataset.registroId);
-      preencherFiltroPessoa(painel, "[data-documents-requester]", ["requisitado_por_nome", "requisitante_nome", "usuario_nome", "criado_por_nome", "requisitado_por.nome", "requisitante.nome", "usuario.nome", "criado_por.nome"]);
-      preencherFiltroPessoa(painel, "[data-documents-approver]", ["aprovado_por_nome", "aprovador_nome", "responsavel_aprovacao_nome", "aprovado_por.nome", "aprovador.nome", "responsavel_aprovacao.nome"]);
-      renderDocs(painel, painel._documentos);
-    } catch (erro) { painel.querySelector("[data-documents-list]").innerHTML = `<p class="muted">${esc(mensagemErro(erro))}</p>`; }
-  }
+  async function carregarPainel(painel) { try { painel._documentos = await ELO.documentosRegistro(painel.dataset.registroTipo, painel.dataset.registroId); renderDocs(painel, painel._documentos); } catch (erro) { painel.querySelector("[data-documents-list]").innerHTML = `<p class="muted">${esc(mensagemErro(erro))}</p>`; } }
   function prepararPainel(painel) {
     const upload = painel.querySelector("[data-documents-upload]"); if (upload && (typeof obterSessao !== "function" || !["aluno", "professor"].includes(String(obterSessao()?.perfil || "").toLowerCase()))) upload.hidden = false;
     const arquivo = upload?.querySelector('input[type="file"]'); arquivo?.addEventListener("change", () => { const f = arquivo.files?.[0]; const info = upload.querySelector("[data-file-info]"); if (info) info.textContent = f ? `${f.name} · ${(f.size / 1024 / 1024).toFixed(2)} MB` : "Nenhum arquivo selecionado."; });
     painel.querySelector("[data-documents-refresh]")?.addEventListener("click", () => carregarPainel(painel));
     const filtros = painel.querySelector("[data-documents-filters]");
     filtros?.addEventListener("input", () => renderDocs(painel, painel._documentos || []));
-    filtros?.addEventListener("change", () => renderDocs(painel, painel._documentos || []));
-    filtros?.querySelector("[data-documents-clear-filters]")?.addEventListener("click", () => { filtros.querySelectorAll("input, select").forEach((input) => { input.value = ""; }); renderDocs(painel, painel._documentos || []); });
+    filtros?.querySelector("[data-documents-clear-filters]")?.addEventListener("click", () => { filtros.querySelectorAll("input").forEach((input) => { input.value = ""; }); renderDocs(painel, painel._documentos || []); });
     upload?.addEventListener("submit", async (event) => { event.preventDefault(); const botao = upload.querySelector("button[type=submit]"), arquivoAtual = arquivo?.files?.[0]; if (!arquivoAtual) return feedback(painel, "Selecione um arquivo.", "error"); if (!TIPOS_ACEITOS.has(arquivoAtual.type)) return feedback(painel, `Formato não aceito. Use ${extensoesAceitas}.`, "error"); if (arquivoAtual.size > MAX_BYTES) return feedback(painel, `O arquivo excede o limite de ${Math.round(MAX_BYTES / 1024 / 1024)} MB.`, "error"); botao.disabled = true; try { await ELO.enviarDocumento(painel.dataset.registroTipo, painel.dataset.registroId, new FormData(upload)); feedback(painel, "Documento enviado pelo servidor.", "ok"); upload.reset(); await carregarPainel(painel); } catch (erro) { feedback(painel, mensagemErro(erro), "error"); } finally { botao.disabled = false; } });
     carregarPainel(painel);
   }

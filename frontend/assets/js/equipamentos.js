@@ -202,10 +202,8 @@
   });
 
   $("lista").addEventListener("click", (ev) => {
-    const botao = ev.target.closest('button[data-pagina="anterior"], button[data-pagina="proxima"]');
-    // O body também possui data-pagina="equipamentos". Não permitir que
-    // closest() alcance esse ancestral e interprete qualquer clique como paginação.
-    if (!botao || !$("lista").contains(botao) || botao.disabled) return;
+    const botao = ev.target.closest("[data-pagina]");
+    if (!botao || botao.disabled) return;
     const atual = paginaAtual;
     const destino = atual + (botao.dataset.pagina === "proxima" ? 1 : -1);
     const total = Math.max(1, Math.ceil(filtrar().length / TAMANHO_PAGINA));

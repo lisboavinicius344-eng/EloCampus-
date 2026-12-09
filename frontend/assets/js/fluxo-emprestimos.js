@@ -26,7 +26,7 @@
   const selecionados = new Set();
   const vindosDoLink = new Set();
   let paginaEquipamentos = 1;
-  let assinatura = null;
+  const assinatura = window.ELOAssinatura?.criar("assinatura-emprestimo");
   let modeloTermoCarregado = false;
   let carregandoModeloTermo = null;
 
@@ -34,13 +34,10 @@
     const campo = $("assinatura-emprestimo-field");
     const botao = $("abrir-assinatura-emprestimo");
     if (!campo || !botao) return;
-    const expandir = campo.hidden;
-    if (expandir && !assinatura) assinatura = window.ELOAssinatura?.criar("assinatura-emprestimo");
-    if (expandir && !assinatura) return;
-    campo.hidden = !expandir;
-    botao.textContent = expandir ? "Recolher assinatura" : "Abrir espaço para assinatura";
-    botao.setAttribute("aria-expanded", String(expandir));
-    if (expandir) campo.querySelector("canvas")?.focus();
+    campo.hidden = false;
+    botao.hidden = true;
+    botao.setAttribute("aria-expanded", "true");
+    campo.querySelector("canvas")?.focus();
   };
   $("abrir-assinatura-emprestimo")?.addEventListener("click", abrirAssinatura);
 
@@ -249,11 +246,7 @@
     $("campo-termo").hidden = reserva();
     if ($("assinatura-emprestimo-field") && atual !== "assinar") {
       $("assinatura-emprestimo-field").hidden = true;
-      if ($("abrir-assinatura-emprestimo")) {
-        $("abrir-assinatura-emprestimo").hidden = false;
-        $("abrir-assinatura-emprestimo").textContent = "Abrir espaço para assinatura";
-        $("abrir-assinatura-emprestimo").setAttribute("aria-expanded", "false");
-      }
+      if ($("abrir-assinatura-emprestimo")) { $("abrir-assinatura-emprestimo").hidden = false; $("abrir-assinatura-emprestimo").setAttribute("aria-expanded", "false"); }
     }
     $("avancar").textContent = atual !== "conferir" && atual !== "assinar" ? "Continuar"
       : atual === "assinar" ? "Assinar e concluir"

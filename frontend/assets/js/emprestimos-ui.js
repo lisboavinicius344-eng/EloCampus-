@@ -197,13 +197,10 @@
     const campoAssinaturaDevolucao = $("assinatura-devolucao-field");
     const botaoAbrirAssinatura = $("abrir-assinatura-devolucao");
     botaoAbrirAssinatura?.addEventListener("click", () => {
-      const expandir = Boolean(campoAssinaturaDevolucao?.hidden);
-      if (expandir && !assinaturaDevolucao) assinaturaDevolucao = window.ELOAssinatura?.criar("assinatura-devolucao");
-      if (expandir && !assinaturaDevolucao) return;
-      if (campoAssinaturaDevolucao) campoAssinaturaDevolucao.hidden = !expandir;
-      botaoAbrirAssinatura.textContent = expandir ? "Recolher assinatura" : "Abrir espaço para assinatura";
-      botaoAbrirAssinatura.setAttribute("aria-expanded", String(expandir));
-      if (expandir) campoAssinaturaDevolucao.querySelector("canvas")?.focus();
+      if (!assinaturaDevolucao) assinaturaDevolucao = window.ELOAssinatura?.criar("assinatura-devolucao");
+      if (campoAssinaturaDevolucao) campoAssinaturaDevolucao.hidden = false;
+      botaoAbrirAssinatura.hidden = true;
+      botaoAbrirAssinatura.setAttribute("aria-expanded", "true");
     });
     const sessao = typeof obterSessao === "function" ? obterSessao() : null;
     const perfil = String(sessao?.perfil || "").toLowerCase();

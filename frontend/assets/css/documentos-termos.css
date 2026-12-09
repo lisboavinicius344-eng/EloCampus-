@@ -12,20 +12,3 @@
 .lista-paginacao .btn:first-child{grid-column:auto;grid-row:auto;justify-self:start}
 .lista-paginacao .btn:last-child{grid-column:auto;grid-row:auto;justify-self:end}
 @media(max-width:700px){.lista-paginacao{grid-template-columns:1fr auto 1fr;min-height:4rem}.lista-paginacao label{grid-column:auto;grid-row:auto}.lista-paginacao .btn{width:6.5rem;min-width:6.5rem}}
-
-
-/* Ajustes de layout e legibilidade — dezembro/2026. */
-#assinatura-devolucao-field.signature-field { box-sizing:border-box; width:100%; min-width:0; margin:1rem 0; padding:1rem; clear:both; overflow:visible; }
-#assinatura-devolucao-field legend { max-width:100%; padding:0 .4rem; }
-#assinatura-devolucao-field .muted { max-width:100%; overflow-wrap:anywhere; }
-.term-content { box-sizing:border-box; width:100%; min-width:0; max-width:100%; white-space:pre-wrap; overflow-wrap:anywhere; word-break:normal; }
-.term-documents-panel, .term-documents-panel > *, .documents-panel, .documents-panel > * { min-width:0; }
-.documents-filters { grid-template-columns:repeat(auto-fit,minmax(min(100%,12rem),1fr)); }
-.documents-filters .field { min-width:0; }
-.documents-filters select, .documents-filters input { width:100%; min-width:0; }
-.lista-paginacao { display:grid !important; grid-template-columns:minmax(7rem,1fr) auto minmax(7rem,1fr) !important; align-items:center !important; justify-items:stretch; gap:1rem; min-height:4rem; }
-.lista-paginacao .btn { display:inline-flex; width:7rem !important; min-width:7rem !important; min-height:2.35rem; flex:none !important; justify-content:center; align-items:center; }
-.lista-paginacao .btn:first-child { justify-self:start !important; }
-.lista-paginacao .btn:last-child { justify-self:end !important; }
-.lista-paginacao label { display:flex; align-items:center; justify-content:center; white-space:nowrap; }
-@media(max-width:700px) { .lista-paginacao { grid-template-columns:1fr auto 1fr !important; gap:.5rem; } .lista-paginacao .btn { width:6.5rem !important; min-width:6.5rem !important; } }
