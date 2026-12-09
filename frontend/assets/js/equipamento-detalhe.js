@@ -39,8 +39,7 @@
   }
 
   if (!id) {
-    erro.textContent = "Não foi informado qual equipamento deve ser exibido.";
-    erro.hidden = false;
+    location.replace("equipamentos.html");
     return;
   }
 

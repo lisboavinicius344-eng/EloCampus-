@@ -75,10 +75,8 @@
       const id = String(e.id);
       const marcado = selecionados.has(id);
       const situacao = e.situacao === "emprestado" ? "Emprestado agora" : "Disponível";
-      const imagem = e.imagem || e.foto;
       return `<label class="item-opcao${marcado ? " marcado" : ""}">
         <input type="checkbox" value="${esc(id)}"${marcado ? " checked" : ""}${!marcado && cheio ? " disabled" : ""}>
-        <span class="item-opcao-imagem">${imagem ? `<img src="${esc(imagem)}" alt="" loading="lazy" onerror="this.hidden=true;this.nextElementSibling.hidden=false"><span hidden aria-hidden="true">▣</span>` : '<span aria-hidden="true">▣</span>'}</span>
         <span><strong>${esc(e.nome)}</strong><small>${esc(e.patrimonio || "sem patrimônio")}</small></span>
         <span class="pill ${e.situacao === "emprestado" ? "pill-warn" : "pill-ok"}">${situacao}</span>
       </label>`;
@@ -88,16 +86,17 @@
     }
   }
 
-  const rotuloPessoa = (p) => `${p.nome} · ${p.matricula || p.email || (sessao.master === true ? p.id : "sem e-mail")}`;
+  const rotuloPessoa = (p) => `${p.nome ?? p.nome_completo ?? ""} · ${p.matricula || p.registration || p.email || p.email_institucional || (sessao.master === true ? p.id : "sem e-mail")}`;
+  const dadosPessoa = (p) => ({ nome: p.nome ?? p.nome_completo ?? "", matricula: p.matricula ?? p.registration ?? "", email: p.email ?? p.email_institucional ?? "" });
 
   function escolherPessoa() {
     const termo = norm($("solicitante").value);
-    const iguais = (campo) => pessoas.filter((p) => termo && norm(campo(p)) === termo);
-    // O cadastro pode ser encontrado por qualquer identificador; nomes homônimos exigem escolha explícita.
-    const candidatos = termo
-      ? [p => p.matricula, p => p.email, p => p.nome, p => p.id].map(iguais).find((achadas) => achadas.length === 1) || []
-      : [];
-    pessoa = candidatos[0] || null;
+    const iguais = (campo) => pessoas.filter((p) => termo && norm(campo(dadosPessoa(p))) === termo);
+    // Pelo nome só vale se não houver homônimo.
+    pessoa = termo
+      ? [(p) => p.matricula, (p) => p.email, (p) => p.nome, (p) => p.id]
+        .map(iguais).find((achadas) => achadas.length === 1)?.[0] || null
+      : null;
     $("pessoa-escolhida").textContent = pessoa
       ? `Selecionado: ${rotuloPessoa(pessoa)}${pessoa.tipo ? ` (${pessoa.tipo})` : ""}`
       : termo ? "Nenhum cadastro único corresponde ao texto digitado. Confira o nome, matrícula ou e-mail." : "Digite uma pessoa cadastrada em Solicitantes.";
@@ -108,8 +107,8 @@
     const campo = $("solicitante");
     if (!caixa || !campo) return;
     const termo = norm(campo.value);
-    const resultados = pessoas.filter((p) => !termo || norm(`${p.nome} ${p.matricula || ""} ${p.email || ""}`).includes(termo)).slice(0, 8);
-    caixa.innerHTML = resultados.length ? resultados.map((p) => `<button type="button" class="suggestion-option" data-solicitante-id="${esc(p.id)}"><strong>${esc(p.nome)}</strong><small>${esc(p.matricula || p.email || "Solicitante cadastrado")}</small></button>`).join("") : '<span class="muted small">Nenhuma pessoa encontrada.</span>';
+    const resultados = pessoas.filter((p) => { const d = dadosPessoa(p); return !termo || norm(`${d.nome} ${d.matricula} ${d.email}`).includes(termo); }).slice(0, 8);
+    caixa.innerHTML = resultados.length ? resultados.map((p) => { const d = dadosPessoa(p); return `<button type="button" class="suggestion-option" data-solicitante-id="${esc(p.id)}"><strong>${esc(d.nome)}</strong><small>${esc(d.matricula || d.email || "Solicitante cadastrado")}</small></button>`; }).join("") : '<span class="muted small">Nenhuma pessoa encontrada.</span>';
     caixa.hidden = false;
   }
 
@@ -166,7 +165,7 @@
 
   function desenharResumo() {
     const nomes = equipamentos.filter((e) => selecionados.has(String(e.id)))
-      .map((e) => `${esc(e.nome)} <small>${esc(e.patrimonio)}</small>`).join("<br>");
+      .map((e) => `<span class="resumo-equipamento"><span class="resumo-equipamento-imagem">${e.imagem ? `<img src="${esc(e.imagem)}" alt="Foto de ${esc(e.nome)}" loading="lazy">` : ""}</span><span><strong>${esc(e.nome)}</strong><small>${esc(e.patrimonio || "sem patrimônio")}</small></span></span>`).join("");
     const quando = (id) => esc(EloUtil.dataHora(new Date($(id).value)));
     const linhas = [
       ["O que", reserva() ? "<strong>Reserva</strong> (para depois)" : "<strong>Empréstimo</strong> (leva agora)"],
@@ -266,11 +265,7 @@
         });
         location.href = `reservas.html?salvo=${usuarioFinal ? "pedido" : "confirmada"}`;
       } else {
-        const resposta = await ELO.registrarEmprestimo({ solicitante_id: String(pessoa?.id || sessao.solicitante_id), equipamentos: ids, prevista, observacoes, assinatura: assinatura?.valor(), termoAprovado: true });
-        const emprestimoId = resposta?.emprestimo?.id ?? resposta?.id;
-        if (emprestimoId && typeof ELO.gerarTermoEmprestimo === "function") {
-          try { await ELO.gerarTermoEmprestimo(emprestimoId); } catch (_) { /* a criação continua; o painel informa se o arquivo ainda não estiver disponível */ }
-        }
+        await ELO.registrarEmprestimo({ solicitante_id: String(pessoa?.id || sessao.solicitante_id), equipamentos: ids, prevista, observacoes, assinatura: assinatura?.valor(), termoAprovado: true });
         location.href = "emprestimos.html?salvo=registrado";
       }
     } catch (erro) {
@@ -300,8 +295,10 @@
     if (!opcao) return;
     const selecionada = pessoas.find((p) => String(p.id) === String(opcao.dataset.solicitanteId));
     if (!selecionada) return;
-    $("solicitante").value = selecionada.nome || "";
-    escolherPessoa();
+    const dados = dadosPessoa(selecionada);
+    $("solicitante").value = dados.nome;
+    pessoa = selecionada;
+    $("pessoa-escolhida").textContent = `Selecionado: ${rotuloPessoa(selecionada)}${selecionada.tipo ? ` (${selecionada.tipo})` : ""}`;
     $("sugestoes-solicitantes").hidden = true;
   });
   document.addEventListener("click", (evento) => { if (!evento.target.closest("#solicitante, #sugestoes-solicitantes")) $("sugestoes-solicitantes")?.setAttribute("hidden", ""); });

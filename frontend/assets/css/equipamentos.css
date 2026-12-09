@@ -54,16 +54,8 @@ select.input {
   color: var(--cyan);
   text-decoration: underline;
 }
-.table-eq .eq-mini-link {
-  display: inline-flex;
-  vertical-align: middle;
-  text-decoration: none;
-}
-.table-eq .eq-mini-link:focus-visible .eq-mini,
-.table-eq .eq-mini-link:hover .eq-mini {
-  border-color: var(--cyan);
-  box-shadow: 0 0 0 3px rgba(34, 211, 238, .18);
-}
+.table-eq .eq-mini-link { display: inline-flex; vertical-align: middle; text-decoration: none; }
+.table-eq .eq-mini-link:hover .eq-mini, .table-eq .eq-mini-link:focus-visible .eq-mini { border-color: var(--cyan); }
 .table-eq .col-acao {
   text-align: right;
   white-space: nowrap;

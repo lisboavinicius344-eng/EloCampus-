@@ -12,7 +12,3 @@
 .lista-paginacao .btn:first-child{grid-column:auto;grid-row:auto;justify-self:start}
 .lista-paginacao .btn:last-child{grid-column:auto;grid-row:auto;justify-self:end}
 @media(max-width:700px){.lista-paginacao{grid-template-columns:1fr auto 1fr;min-height:4rem}.lista-paginacao label{grid-column:auto;grid-row:auto}.lista-paginacao .btn{width:6.5rem;min-width:6.5rem}}
-
-.term-documents-panel .badge{white-space:normal;text-align:center;overflow-wrap:anywhere;max-width:12rem}
-.term-file-viewer-compact{margin-bottom:.75rem}
-.term-file-viewer-compact iframe{display:block;width:100%;height:min(58vh,560px);border:1px solid var(--border);border-radius:10px;background:#fff}

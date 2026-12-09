@@ -98,7 +98,7 @@
 
   function preencher(p) {
     $("nome").value = p.nome || "";
-    $("email").textContent = p.email || "Não informado";
+    $("email").value = p.email || "";
     $("perfil").value = nomesPapeis[p.papel] || p.papel || "Não informado";
     const editaTelefone = (p.editaveis || []).includes("telefone");
     $("campo-telefone").hidden = !editaTelefone;

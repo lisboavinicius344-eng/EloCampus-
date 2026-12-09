@@ -163,14 +163,3 @@
 .profile-panel .input[readonly] { min-height: 0; padding: 0; border: 0; background: transparent; box-shadow: none; cursor: default; }
 .profile-panel .btn-alterar-senha { background: transparent; border: 1px solid var(--border); box-shadow: none; }
 .profile-panel .field { align-content: start; }
-.profile-panel .profile-static-value {
-  min-height: 52px;
-  height: auto;
-  display: flex;
-  align-items: center;
-  white-space: normal;
-  overflow-wrap: anywhere;
-  word-break: break-word;
-  line-height: 1.35;
-  padding: .7rem 1.1rem;
-}
