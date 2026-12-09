@@ -49,6 +49,12 @@ const equipmentJs = read('frontend/assets/js/equipamentos.js');
 const layoutJs = read('frontend/assets/js/layout.js');
 assert.match(equipmentJs, /data-selecionar-todos/);
 assert.match(equipmentJs, /filtrar\(\)\.forEach\(\(equipamento\)/);
+assert.match(equipmentJs, /button\[data-pagina=\"anterior\"\], button\[data-pagina=\"proxima\"\]/);
+assert.match(read('frontend/assets/js/documentos-termos.js'), /data-documents-approver/);
+assert.match(read('frontend/assets/js/documentos-termos.js'), /data-documents-requester/);
+assert.match(read('frontend/assets/js/fluxo-emprestimos.js'), /Recolher assinatura/);
+assert.match(read('frontend/assets/js/emprestimos-ui.js'), /Recolher assinatura/);
+assert.match(read('frontend/assets/css/documentos-termos.css'), /overflow-wrap:anywhere/);
 assert.match(layoutJs, /dataset\.pagina === "equipamentos"/);
 
 const maintenanceHtml = read('frontend/pages/manutencoes.html');
