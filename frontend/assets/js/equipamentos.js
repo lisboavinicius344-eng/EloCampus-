@@ -7,11 +7,8 @@
   const $ = (id) => document.getElementById(id);
   const { esc } = EloUtil;
 
-  // Não reutiliza uma tabela antiga restaurada pelo bfcache ao voltar do
-  // detalhe/formulário: a lista deve refletir o estado atual da API.
-  window.addEventListener("pageshow", (event) => {
-    if (event.persisted) window.location.reload();
-  });
+  // Mantém o estado da listagem ao voltar do detalhe pelo histórico do navegador.
+  if ("scrollRestoration" in history) history.scrollRestoration = "manual";
 
   const SITUACOES = {
     disponivel: { rotulo: "Disponível",    cls: "ok" },
@@ -111,7 +108,8 @@
     const lista = filtrar().sort(comparar);
     const filtrando = lista.length !== todos.length;
     const totalPaginas = Math.max(1, Math.ceil(lista.length / TAMANHO_PAGINA));
-    paginaAtual = Math.min(paginaAtual, totalPaginas);
+    paginaAtual = Number.isSafeInteger(paginaAtual)
+      ? Math.min(totalPaginas, Math.max(1, paginaAtual)) : 1;
     const inicio = (paginaAtual - 1) * TAMANHO_PAGINA;
     const visiveis = lista.slice(inicio, inicio + TAMANHO_PAGINA);
     $("contagem").textContent = lista.length === 1
@@ -163,6 +161,8 @@
 
   // Permite abrir a página já filtrada, ex.: equipamentos.html?situacao=atrasado
   const params = new URLSearchParams(window.location.search);
+  const paginaDaUrl = Number.parseInt(params.get("pagina") || "1", 10);
+  paginaAtual = Number.isSafeInteger(paginaDaUrl) && paginaDaUrl > 0 ? paginaDaUrl : 1;
   const inicial = params.get("situacao");
   if (inicial && SITUACOES[inicial]) campos.situacao.value = inicial;
   const ordemInicial = params.get("ordem");
@@ -172,19 +172,23 @@
     if (valor && campos[campo]) campos[campo].value = valor;
   });
 
-  function sincronizarFiltrosNaUrl() {
+  function sincronizarUrl({ novaEntrada = false, scrollY = window.scrollY } = {}) {
     const url = new URL(window.location.href);
     Object.entries(campos).forEach(([nome, campo]) => {
       if (campo.value && campo.value !== "recentes") url.searchParams.set(nome, campo.value);
       else url.searchParams.delete(nome);
     });
+    if (paginaAtual > 1) url.searchParams.set("pagina", String(paginaAtual));
+    else url.searchParams.delete("pagina");
     url.searchParams.delete("salvo");
-    history.replaceState(null, "", `${url.pathname}${url.search}`);
+    const estado = { pagina: paginaAtual, scrollY };
+    if (novaEntrada) history.pushState(estado, "", `${url.pathname}${url.search}`);
+    else history.replaceState(estado, "", `${url.pathname}${url.search}`);
   }
 
   Object.values(campos).forEach((c) => c.addEventListener("input", () => {
     paginaAtual = 1;
-    sincronizarFiltrosNaUrl();
+    sincronizarUrl();
     render();
   }));
   $("filtros").addEventListener("submit", (e) => e.preventDefault());
@@ -193,20 +197,58 @@
     campos.ordem.value = "recentes";
     campos.busca.focus();
     paginaAtual = 1;
-    sincronizarFiltrosNaUrl();
+    sincronizarUrl();
     render();
   });
 
   $("lista").addEventListener("click", (ev) => {
     const botao = ev.target.closest("[data-pagina]");
-    if (!botao) return;
-    paginaAtual += botao.dataset.pagina === "proxima" ? 1 : -1;
+    if (!botao || botao.disabled) return;
+    const atual = paginaAtual;
+    const destino = atual + (botao.dataset.pagina === "proxima" ? 1 : -1);
+    const total = Math.max(1, Math.ceil(filtrar().length / TAMANHO_PAGINA));
+    if (!Number.isInteger(destino) || destino < 1 || destino > total) return;
+    paginaAtual = destino;
+    sincronizarUrl({ novaEntrada: true, scrollY: window.scrollY });
     render();
   });
   $("lista").addEventListener("change", (ev) => {
     if (!ev.target.matches("[data-pagina-input]")) return;
-    paginaAtual = Math.max(1, Number(ev.target.value) || 1);
+    const total = Math.max(1, Math.ceil(filtrar().length / TAMANHO_PAGINA));
+    const valor = Number(ev.target.value);
+    if (!Number.isInteger(valor) || valor < 1 || valor > total) {
+      ev.target.value = String(paginaAtual);
+      return;
+    }
+    if (valor !== paginaAtual) {
+      paginaAtual = valor;
+      sincronizarUrl({ novaEntrada: true, scrollY: window.scrollY });
+      render();
+    }
+  });
+
+  $("lista").addEventListener("click", (evento) => {
+    const link = evento.target.closest("a[href]");
+    if (!link) return;
+    history.replaceState({ ...(history.state || {}), pagina: paginaAtual, scrollY: window.scrollY }, "", window.location.href);
+  });
+
+  window.addEventListener("pageshow", () => {
+    const scrollY = Number(history.state?.scrollY);
+    if (Number.isFinite(scrollY) && scrollY > 0) requestAnimationFrame(() => window.scrollTo(0, scrollY));
+  });
+
+  window.addEventListener("popstate", (evento) => {
+    const url = new URL(window.location.href);
+    Object.entries(campos).forEach(([nome, campo]) => {
+      campo.value = url.searchParams.get(nome) || (nome === "ordem" ? "recentes" : "");
+    });
+    const valor = Number.parseInt(url.searchParams.get("pagina") || "1", 10);
+    const total = Math.max(1, Math.ceil(filtrar().length / TAMANHO_PAGINA));
+    paginaAtual = Number.isSafeInteger(valor) && valor >= 1 && valor <= total ? valor : 1;
     render();
+    const scrollY = Number(evento.state?.scrollY);
+    requestAnimationFrame(() => window.scrollTo(0, Number.isFinite(scrollY) ? scrollY : 0));
   });
 
   function avisar(texto, tipo = "ok") {
@@ -271,5 +313,6 @@
   }
 
   atualizarBotaoEtiquetas();
+  sincronizarUrl();
   render();
 })();

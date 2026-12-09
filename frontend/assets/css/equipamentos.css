@@ -723,3 +723,38 @@ body[data-pagina="equipamentos"] .table-scroll-top { display: none !important; }
   body[data-pagina="equipamentos"] .table-eq th,
   body[data-pagina="equipamentos"] .table-eq td { padding-inline: .45rem; }
 }
+
+
+/* Paginação: controles contidos no fluxo e adaptáveis a telas estreitas. */
+.lista-paginacao {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  flex-wrap: wrap;
+  gap: .65rem;
+  width: 100%;
+  max-width: 100%;
+  box-sizing: border-box;
+  padding: 1rem .5rem;
+  overflow: hidden;
+}
+.lista-paginacao label {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: .4rem;
+  min-width: 0;
+  white-space: nowrap;
+}
+.lista-paginacao .page-number {
+  width: 4.5rem;
+  min-width: 0;
+  text-align: center;
+  padding-inline: .35rem;
+}
+.lista-paginacao button { flex: 0 0 auto; }
+@media (max-width: 480px) {
+  .lista-paginacao { gap: .45rem; padding-inline: 0; }
+  .lista-paginacao .btn { padding-inline: .7rem; }
+  .lista-paginacao .page-number { width: 3.8rem; }
+}

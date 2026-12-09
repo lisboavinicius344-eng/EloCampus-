@@ -405,3 +405,20 @@ body[data-pagina="emprestimos"] .summary { min-width:0; align-self:stretch; }
 .imagem-preview-dialog > button { display:block; margin-left:auto; margin-bottom:.75rem; }
 .imagem-preview-dialog img { display:block; width:100%; max-height:75vh; object-fit:contain; border-radius:10px; background:var(--surface-2); }
 .imagem-preview-dialog strong { display:block; margin-top:.75rem; }
+
+
+/* Etapa "Quem": campo e identificação do solicitante seguem o alinhamento do formulário. */
+#fluxo [data-etapa="pessoa"] {
+  text-align: left;
+  align-items: stretch;
+}
+#fluxo [data-etapa="pessoa"] h2,
+#fluxo [data-etapa="pessoa"] .field,
+#fluxo [data-etapa="pessoa"] #pessoa-escolhida {
+  width: 100%;
+  max-width: none;
+  margin-left: 0;
+  margin-right: 0;
+  text-align: left;
+}
+#fluxo [data-etapa="pessoa"] .field { align-items: stretch; }

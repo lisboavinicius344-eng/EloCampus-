@@ -193,7 +193,15 @@
     const inputPatrimonio = $("patrimonio");
     const itensContainer = $("itens-devolucao");
     const mensagem = $("mensagem-devolucao");
-    const assinaturaDevolucao = window.ELOAssinatura?.criar("assinatura-devolucao");
+    let assinaturaDevolucao = null;
+    const campoAssinaturaDevolucao = $("assinatura-devolucao-field");
+    const botaoAbrirAssinatura = $("abrir-assinatura-devolucao");
+    botaoAbrirAssinatura?.addEventListener("click", () => {
+      if (!assinaturaDevolucao) assinaturaDevolucao = window.ELOAssinatura?.criar("assinatura-devolucao");
+      if (campoAssinaturaDevolucao) campoAssinaturaDevolucao.hidden = false;
+      botaoAbrirAssinatura.hidden = true;
+      botaoAbrirAssinatura.setAttribute("aria-expanded", "true");
+    });
     const sessao = typeof obterSessao === "function" ? obterSessao() : null;
     const perfil = String(sessao?.perfil || "").toLowerCase();
     const usuarioFinal = ["aluno", "professor", "servidor"].includes(perfil);
@@ -320,7 +328,17 @@
       ];
       const pendente = conferencias.find(([campo]) => campo && !campo.checked);
       if (pendente) { aviso(mensagem, pendente[1], "error"); pendente[0]?.focus(); return; }
-      if (!assinaturaDevolucao || !assinaturaDevolucao.temConteudo()) return aviso(mensagem, "Registre a assinatura da pessoa que está devolvendo o equipamento.", "error");
+      if (!assinaturaDevolucao || !assinaturaDevolucao.temConteudo()) {
+        if (campoAssinaturaDevolucao) campoAssinaturaDevolucao.hidden = false;
+        if (botaoAbrirAssinatura) {
+          botaoAbrirAssinatura.hidden = true;
+          botaoAbrirAssinatura.setAttribute("aria-expanded", "true");
+        }
+        if (!assinaturaDevolucao) assinaturaDevolucao = window.ELOAssinatura?.criar("assinatura-devolucao");
+        aviso(mensagem, "A assinatura é obrigatória. Registre a assinatura antes de confirmar a devolução.", "error");
+        campoAssinaturaDevolucao?.scrollIntoView({ behavior: "smooth", block: "center" });
+        return;
+      }
       if (!revisar) { mostrarRevisao(selecionados); return; }
       const quantidade = selecionados.length;
       const nomes = selecionados.map((l) => l.equipamento.nome).join(", ");
@@ -345,7 +363,12 @@
         history.replaceState(null, "", location.pathname);
         revisar = false;
         form.reset();
-        assinaturaDevolucao.limpar();
+        assinaturaDevolucao?.limpar();
+        if (campoAssinaturaDevolucao) campoAssinaturaDevolucao.hidden = true;
+        if (botaoAbrirAssinatura) {
+          botaoAbrirAssinatura.hidden = false;
+          botaoAbrirAssinatura.setAttribute("aria-expanded", "false");
+        }
         $("confirmar-devolucao").textContent = "Revisar devolução";
         $("revisao-devolucao")?.remove();
         if (result.falhas?.length) {
