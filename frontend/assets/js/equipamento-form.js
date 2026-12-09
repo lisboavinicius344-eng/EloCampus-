@@ -69,7 +69,10 @@
     if (!patrimonio || !lista.length) { previewPatrimonios.textContent = "Patrimônio final: —"; return; }
     previewPatrimonios.textContent = `Patrimônio final: ${lista.at(-1)}`;
   }
-  quantidade?.addEventListener("input", atualizarPreviewLote);
+  quantidade?.addEventListener("input", () => {
+    quantidade.value = quantidade.value.replace(/[^0-9]/g, "");
+    atualizarPreviewLote();
+  });
   campos.patrimonio.addEventListener("input", atualizarPreviewLote);
   campoFoto?.addEventListener("change", () => {
     erroFoto.textContent = "";
@@ -333,7 +336,7 @@
     const msgs = validar(dadosBase);
     if (cadastroEmLote) {
       if (!patrimonios.length || total > 500) msgs.quantidade = "O patrimônio deve terminar com um número para gerar a sequência.";
-      if (quantidadeInformada && (!Number.isInteger(quantidadeInformada) || quantidadeInformada < 1 || quantidadeInformada > 500)) msgs.quantidade = "A quantidade deve estar entre 1 e 500.";
+      if (!Number.isInteger(quantidadeInformada) || quantidadeInformada < 1 || quantidadeInformada > 500) msgs.quantidade = "A quantidade deve estar entre 1 e 500.";
       if (new Set(patrimonios).size !== patrimonios.length) msgs.quantidade = "A faixa gerada contém patrimônios repetidos.";
       if (patrimonios.some((p) => !/^[A-Z0-9][A-Z0-9._-]*$/.test(p))) msgs.quantidade = "Use apenas letras, números, hífen, ponto ou sublinhado nos patrimônios.";
     }

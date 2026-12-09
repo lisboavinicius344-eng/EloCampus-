@@ -54,7 +54,8 @@ select.input {
   color: var(--cyan);
   text-decoration: underline;
 }
-.table-eq .eq-mini-link { display: inline-flex; vertical-align: middle; text-decoration: none; }
+.table-eq .eq-mini-link { display: inline-flex; align-items: center; justify-content: center; text-decoration: none; color: #fff; }
+.table-eq .eq-mini { color: #fff; }
 .table-eq .eq-mini-link:hover .eq-mini, .table-eq .eq-mini-link:focus-visible .eq-mini { border-color: var(--cyan); }
 .table-eq .col-acao {
   text-align: right;
@@ -619,6 +620,9 @@ body[data-pagina="equipamentos"] .table-scroll-top { display: none !important; }
   body[data-pagina="equipamentos"] .table-eq th:nth-child(7) { width: 10%; }
   body[data-pagina="equipamentos"] .table-eq th:nth-child(8) { width: 11%; }
   body[data-pagina="equipamentos"] .table-eq th:nth-child(9) { width: 17%; }
+  body[data-pagina="equipamentos"] .table-eq .cell-nome { display: grid; grid-template-columns: 2.35rem minmax(0, 1fr); align-items: center; gap: .45rem; }
+  body[data-pagina="equipamentos"] .table-eq .cell-nome .eq-mini-link { grid-row: 1; margin: 0; }
+  body[data-pagina="equipamentos"] .table-eq .cell-nome .link-item { min-width: 0; overflow-wrap: anywhere; word-break: normal; line-height: 1.25; }
   body[data-pagina="equipamentos"] .table-eq .col-acao { white-space: normal; }
   body[data-pagina="equipamentos"] .table-eq .col-acao .btn {
     min-height: 32px;
@@ -710,4 +714,12 @@ body[data-pagina="equipamentos"] .table-scroll-top { display: none !important; }
     border-top: 1px solid rgba(41, 52, 77, .7);
   }
   body[data-pagina="equipamentos"] .table-eq td.col-acao .btn { width: 100%; }
+}
+
+@media (min-width: 761px) and (max-width: 1120px) {
+  body[data-pagina="equipamentos"] .main { padding-inline: clamp(1rem, 3vw, 2rem); }
+  body[data-pagina="equipamentos"] .table-wrap { overflow-x: auto; }
+  body[data-pagina="equipamentos"] .table-eq { table-layout: auto; min-width: 860px; }
+  body[data-pagina="equipamentos"] .table-eq th,
+  body[data-pagina="equipamentos"] .table-eq td { padding-inline: .45rem; }
 }

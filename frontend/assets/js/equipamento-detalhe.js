@@ -72,7 +72,7 @@
       <div class="historico-equipamento-lista" id="historico-equipamento-lista"></div>
     </section>`;
     if (typeof ELODocumentos !== "undefined") {
-      box.insertAdjacentHTML("beforeend", ELODocumentos.painelMarkup({ registroTipo: "equipamento", registroId: e.id ?? id, permitirUpload: true }));
+      box.insertAdjacentHTML("beforeend", ELODocumentos.painelMarkup({ registroTipo: "equipamento", registroId: e.id ?? id, permitirUpload: false }));
       const documentos = box.querySelector("[data-documents-panel]");
       if (documentos) ELODocumentos.prepararPainel(documentos);
     }

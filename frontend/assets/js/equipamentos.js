@@ -7,6 +7,12 @@
   const $ = (id) => document.getElementById(id);
   const { esc } = EloUtil;
 
+  // Não reutiliza uma tabela antiga restaurada pelo bfcache ao voltar do
+  // detalhe/formulário: a lista deve refletir o estado atual da API.
+  window.addEventListener("pageshow", (event) => {
+    if (event.persisted) window.location.reload();
+  });
+
   const SITUACOES = {
     disponivel: { rotulo: "Disponível",    cls: "ok" },
     emprestado: { rotulo: "Emprestado",    cls: "loan" },
@@ -161,9 +167,24 @@
   if (inicial && SITUACOES[inicial]) campos.situacao.value = inicial;
   const ordemInicial = params.get("ordem");
   if (ordemInicial && [...campos.ordem.options].some((option) => option.value === ordemInicial)) campos.ordem.value = ordemInicial;
+  ["busca", "categoria", "setor", "condicao"].forEach((campo) => {
+    const valor = params.get(campo);
+    if (valor && campos[campo]) campos[campo].value = valor;
+  });
+
+  function sincronizarFiltrosNaUrl() {
+    const url = new URL(window.location.href);
+    Object.entries(campos).forEach(([nome, campo]) => {
+      if (campo.value && campo.value !== "recentes") url.searchParams.set(nome, campo.value);
+      else url.searchParams.delete(nome);
+    });
+    url.searchParams.delete("salvo");
+    history.replaceState(null, "", `${url.pathname}${url.search}`);
+  }
 
   Object.values(campos).forEach((c) => c.addEventListener("input", () => {
     paginaAtual = 1;
+    sincronizarFiltrosNaUrl();
     render();
   }));
   $("filtros").addEventListener("submit", (e) => e.preventDefault());
@@ -172,6 +193,7 @@
     campos.ordem.value = "recentes";
     campos.busca.focus();
     paginaAtual = 1;
+    sincronizarFiltrosNaUrl();
     render();
   });
 

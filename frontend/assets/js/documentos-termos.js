@@ -4,7 +4,11 @@
   const esc = (value) => typeof EloUtil !== "undefined" ? EloUtil.esc(value ?? "") : String(value ?? "").replace(/[&<>"']/g, (c) => ({"&":"&amp;","<":"&lt;",">":"&gt;","\"":"&quot;","'":"&#39;"}[c]));
   const fmt = (value) => value ? new Date(value).toLocaleString("pt-BR", { dateStyle: "short", timeStyle: "short" }) : "—";
   const tipoLabel = (value) => ({ comprovante: "Comprovante", fotografia: "Fotografia", nota_fiscal: "Nota fiscal", outro: "Outro" }[String(value || "").toLowerCase()] || value || "Documento");
-  const termoLabel = (value) => ({ pendente: "Pendente", aguardando_assinatura: "Aguardando assinatura", assinado: "Assinado", aprovado: "Aprovado", cancelado: "Cancelado", expirado: "Expirado", revogado: "Revogado" }[String(value || "").toLowerCase()] || value || "Não informado");
+  const termoLabel = (value) => {
+    const original = String(value ?? "").trim().replace(/^\((.*)\)$/, "$1").trim();
+    const chave = original.toLowerCase();
+    return ({ pendente: "Pendente", aguardando_assinatura: "Aguardando assinatura", assinado: "Assinado", aprovado: "Aprovado", cancelado: "Cancelado", expirado: "Expirado", revogado: "Revogado" }[chave] || original || "Não informado");
+  };
   const statusKey = (value) => String(value || "").toLowerCase().replace(/[\s-]+/g, "_");
   const MAX_BYTES = Number(window.ELO_DOCUMENT_MAX_BYTES || 10 * 1024 * 1024);
   const TIPOS_ACEITOS = new Set(["application/pdf", "image/jpeg", "image/png", "image/webp"]);
@@ -25,6 +29,14 @@
     return `<section class="documents-panel" data-documents-panel data-registro-tipo="${esc(registroTipo)}" data-registro-id="${esc(registroId)}" aria-labelledby="documentos-titulo">
       <div class="documents-panel-head"><div><span class="panel-kicker">DOCUMENTOS E TERMOS</span><h3 id="documentos-titulo">Documentos e termos para conferência</h3><p class="muted">Visualize os documentos e termos já vinculados ao cadastro do solicitante.</p></div></div>
       <div class="documents-feedback alert" data-documents-feedback role="status" hidden></div>
+      <div class="documents-filters" data-documents-filters role="search" aria-label="Filtrar documentos">
+        <label class="field"><span>Buscar</span><input class="input" type="search" data-documents-search placeholder="Nome, tipo ou descrição" autocomplete="off"></label>
+        <label class="field"><span>De</span><input class="input" type="date" data-documents-from aria-label="Data inicial"></label>
+        <label class="field"><span>Até</span><input class="input" type="date" data-documents-to aria-label="Data final"></label>
+        <label class="field"><span>Hora mínima</span><input class="input" type="time" data-documents-time-from aria-label="Hora mínima"></label>
+        <label class="field"><span>Hora máxima</span><input class="input" type="time" data-documents-time-to aria-label="Hora máxima"></label>
+        <button class="btn btn-line btn-sm" type="button" data-documents-clear-filters>Limpar filtros</button>
+      </div>
       <div class="documents-list" data-documents-list><p class="muted">Carregando documentos…</p></div>
       ${permitirUpload ? `<form class="documents-upload" data-documents-upload hidden><label class="field"><span>Tipo do documento</span><select class="input" name="tipo_documento"><option value="comprovante">Comprovante</option><option value="fotografia">Fotografia</option><option value="nota_fiscal">Nota fiscal</option><option value="outro">Outro</option></select></label><label class="field"><span>Arquivo (${extensoesAceitas}; até ${Math.round(MAX_BYTES / 1024 / 1024)} MB)</span><input class="input" type="file" name="arquivo" accept="application/pdf,image/jpeg,image/png,image/webp" required><small class="muted" data-file-info>Nenhum arquivo selecionado.</small></label><label class="field"><span>Descrição (opcional)</span><input class="input" name="descricao" maxlength="240" placeholder="Ex.: comprovante de entrega"></label><button class="btn btn-primary" type="submit">Enviar documento</button></form>` : ""}
     </section>`;
@@ -48,8 +60,24 @@
   }
   function renderDocs(painel, docs) {
     const lista = painel.querySelector("[data-documents-list]");
-    if (!Array.isArray(docs) || !docs.length) { lista.innerHTML = '<p class="muted">Nenhum documento associado a este solicitante.</p>'; return; }
-    lista.innerHTML = docs.map((doc) => { const url = documentoUrl(doc), download = downloadUrl(doc), nome = doc.nome || doc.filename || doc.arquivo_nome || "Documento"; const acao = url ? `<div class="document-buttons"><a class="btn btn-line btn-sm" href="${esc(url)}" target="_blank" rel="noopener">Visualizar</a><a class="btn btn-line btn-sm" href="${esc(download)}" target="_blank" rel="noopener" download>Baixar</a></div>` : `<span class="muted small">Link temporário indisponível ou expirado</span>`; return `<article class="document-row"><div class="document-icon" aria-hidden="true">▧</div><div class="document-copy"><strong>${esc(nome)}</strong><span>${esc(tipoLabel(doc.tipo_documento || doc.tipo))} · ${esc(doc.tamanho_formatado || doc.content_type || "arquivo")} · enviado em ${esc(fmt(doc.criado_em || doc.created_at || doc.data_upload))}</span>${doc.descricao ? `<small>${esc(doc.descricao)}</small>` : ""}${renderPreview(doc, url)}</div><div class="document-action">${acao}</div></article>`; }).join("");
+    const todos = Array.isArray(docs) ? docs : [];
+    const valor = (seletor) => painel.querySelector(seletor)?.value || "";
+    const termo = String(valor("[data-documents-search]")).toLocaleLowerCase("pt-BR").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+    const de = valor("[data-documents-from]");
+    const ate = valor("[data-documents-to]");
+    const horaDe = valor("[data-documents-time-from]");
+    const horaAte = valor("[data-documents-time-to]");
+    const filtrados = todos.filter((doc) => {
+      const data = doc.criado_em || doc.created_at || doc.data_upload;
+      const dt = data ? new Date(data) : null;
+      const iso = dt && !Number.isNaN(dt.getTime()) ? dt.toISOString().slice(0, 10) : "";
+      const hora = dt && !Number.isNaN(dt.getTime()) ? dt.toTimeString().slice(0, 5) : "";
+      const texto = [doc.nome, doc.filename, doc.arquivo_nome, doc.tipo_documento, doc.tipo, doc.descricao].join(" ").toLocaleLowerCase("pt-BR").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+      return (!termo || texto.includes(termo)) && (!de || (iso && iso >= de)) && (!ate || (iso && iso <= ate)) && (!horaDe || (hora && hora >= horaDe)) && (!horaAte || (hora && hora <= horaAte));
+    });
+    if (!todos.length) { lista.innerHTML = '<p class="muted">Nenhum documento associado a este solicitante.</p>'; return; }
+    if (!filtrados.length) { lista.innerHTML = '<p class="muted">Nenhum documento corresponde aos filtros informados.</p>'; return; }
+    lista.innerHTML = filtrados.map((doc) => { const url = documentoUrl(doc), download = downloadUrl(doc), nome = doc.nome || doc.filename || doc.arquivo_nome || "Documento"; const acao = url ? `<div class="document-buttons"><a class="btn btn-line btn-sm" href="${esc(url)}" target="_blank" rel="noopener">Visualizar</a><a class="btn btn-line btn-sm" href="${esc(download)}" target="_blank" rel="noopener" download>Baixar</a></div>` : `<span class="muted small">Link temporário indisponível ou expirado</span>`; return `<article class="document-row"><div class="document-icon" aria-hidden="true">▧</div><div class="document-copy"><strong>${esc(nome)}</strong><span>${esc(tipoLabel(doc.tipo_documento || doc.tipo))} · ${esc(doc.tamanho_formatado || doc.content_type || "arquivo")} · enviado em ${esc(fmt(doc.criado_em || doc.created_at || doc.data_upload))}</span>${doc.descricao ? `<small>${esc(doc.descricao)}</small>` : ""}${renderPreview(doc, url)}</div><div class="document-action">${acao}</div></article>`; }).join("");
   }
 
   function atualizarTermo(area, termo = {}) {
@@ -68,11 +96,14 @@
     area.querySelector("[data-term-qr]")?.addEventListener("click", (event) => { const box = area.querySelector("[data-term-qr-box]"), url = event.currentTarget.dataset.url; if (!url) return; box.hidden = !box.hidden; if (!box.hidden) box.querySelector("[data-term-qr-image]").src = qrImagem(url); });
     carregarTermo(area);
   }
-  async function carregarPainel(painel) { try { renderDocs(painel, await ELO.documentosRegistro(painel.dataset.registroTipo, painel.dataset.registroId)); } catch (erro) { painel.querySelector("[data-documents-list]").innerHTML = `<p class="muted">${esc(mensagemErro(erro))}</p>`; } }
+  async function carregarPainel(painel) { try { painel._documentos = await ELO.documentosRegistro(painel.dataset.registroTipo, painel.dataset.registroId); renderDocs(painel, painel._documentos); } catch (erro) { painel.querySelector("[data-documents-list]").innerHTML = `<p class="muted">${esc(mensagemErro(erro))}</p>`; } }
   function prepararPainel(painel) {
     const upload = painel.querySelector("[data-documents-upload]"); if (upload && (typeof obterSessao !== "function" || !["aluno", "professor"].includes(String(obterSessao()?.perfil || "").toLowerCase()))) upload.hidden = false;
     const arquivo = upload?.querySelector('input[type="file"]'); arquivo?.addEventListener("change", () => { const f = arquivo.files?.[0]; const info = upload.querySelector("[data-file-info]"); if (info) info.textContent = f ? `${f.name} · ${(f.size / 1024 / 1024).toFixed(2)} MB` : "Nenhum arquivo selecionado."; });
     painel.querySelector("[data-documents-refresh]")?.addEventListener("click", () => carregarPainel(painel));
+    const filtros = painel.querySelector("[data-documents-filters]");
+    filtros?.addEventListener("input", () => renderDocs(painel, painel._documentos || []));
+    filtros?.querySelector("[data-documents-clear-filters]")?.addEventListener("click", () => { filtros.querySelectorAll("input").forEach((input) => { input.value = ""; }); renderDocs(painel, painel._documentos || []); });
     upload?.addEventListener("submit", async (event) => { event.preventDefault(); const botao = upload.querySelector("button[type=submit]"), arquivoAtual = arquivo?.files?.[0]; if (!arquivoAtual) return feedback(painel, "Selecione um arquivo.", "error"); if (!TIPOS_ACEITOS.has(arquivoAtual.type)) return feedback(painel, `Formato não aceito. Use ${extensoesAceitas}.`, "error"); if (arquivoAtual.size > MAX_BYTES) return feedback(painel, `O arquivo excede o limite de ${Math.round(MAX_BYTES / 1024 / 1024)} MB.`, "error"); botao.disabled = true; try { await ELO.enviarDocumento(painel.dataset.registroTipo, painel.dataset.registroId, new FormData(upload)); feedback(painel, "Documento enviado pelo servidor.", "ok"); upload.reset(); await carregarPainel(painel); } catch (erro) { feedback(painel, mensagemErro(erro), "error"); } finally { botao.disabled = false; } });
     carregarPainel(painel);
   }

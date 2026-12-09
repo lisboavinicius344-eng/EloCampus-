@@ -30,6 +30,17 @@
   let modeloTermoCarregado = false;
   let carregandoModeloTermo = null;
 
+  const abrirAssinatura = () => {
+    const campo = $("assinatura-emprestimo-field");
+    const botao = $("abrir-assinatura-emprestimo");
+    if (!campo || !botao) return;
+    campo.hidden = false;
+    botao.hidden = true;
+    botao.setAttribute("aria-expanded", "true");
+    campo.querySelector("canvas")?.focus();
+  };
+  $("abrir-assinatura-emprestimo")?.addEventListener("click", abrirAssinatura);
+
   // Links antigos com tipo=reserva continuam abrindo o fluxo de reserva.
   const enderecoErrado = tipo === "emprestimo" && parametros.get("tipo") === "reserva";
   if (enderecoErrado) {
@@ -159,13 +170,13 @@
       if (fim > emDias(dias, inicio)) return `O prazo máximo é de ${dias} dias.`;
     }
     if (etapa === "conferir" && !reserva() && !$("termo").checked) return "Marque a confirmação antes de assinar.";
-    if (etapa === "assinar" && (!assinatura || !assinatura.temConteudo())) return "Registre a assinatura da pessoa que está recebendo o equipamento.";
+    if (etapa === "assinar" && (!assinatura || !assinatura.temConteudo())) return "Abra o espaço de assinatura e registre a assinatura da pessoa que está recebendo o equipamento.";
     return "";
   }
 
   function desenharResumo() {
     const nomes = equipamentos.filter((e) => selecionados.has(String(e.id)))
-      .map((e) => `<span class="resumo-equipamento"><span class="resumo-equipamento-imagem">${e.imagem ? `<img src="${esc(e.imagem)}" alt="Foto de ${esc(e.nome)}" loading="lazy">` : ""}</span><span><strong>${esc(e.nome)}</strong><small>${esc(e.patrimonio || "sem patrimônio")}</small></span></span>`).join("");
+      .map((e) => `<span class="resumo-equipamento"><button class="resumo-equipamento-imagem" type="button" data-image-preview="${esc(e.imagem || "")}" data-image-title="${esc(e.nome)}" aria-label="Abrir imagem de ${esc(e.nome)}">${e.imagem ? `<img src="${esc(e.imagem)}" alt="Foto de ${esc(e.nome)}" loading="lazy">` : `<span class="muted small">Sem foto</span>`}</button><span><strong>${esc(e.nome)}</strong><small>${esc(e.patrimonio || "sem patrimônio")}</small></span></span>`).join("");
     const quando = (id) => esc(EloUtil.dataHora(new Date($(id).value)));
     const linhas = [
       ["O que", reserva() ? "<strong>Reserva</strong> (para depois)" : "<strong>Empréstimo</strong> (leva agora)"],
@@ -233,7 +244,10 @@
     $("etapas").innerHTML = lista.map((etapa, i) => `<li class="${i < indice ? "feita" : i === indice ? "atual" : ""}"${i === indice ? ' aria-current="step"' : ""}><span>${i + 1}</span>${NOMES_ETAPAS[etapa]}</li>`).join("");
     $("voltar").hidden = indice === 0;
     $("campo-termo").hidden = reserva();
-    if ($("assinatura-emprestimo-field")) $("assinatura-emprestimo-field").hidden = atual !== "assinar";
+    if ($("assinatura-emprestimo-field") && atual !== "assinar") {
+      $("assinatura-emprestimo-field").hidden = true;
+      if ($("abrir-assinatura-emprestimo")) { $("abrir-assinatura-emprestimo").hidden = false; $("abrir-assinatura-emprestimo").setAttribute("aria-expanded", "false"); }
+    }
     $("avancar").textContent = atual !== "conferir" && atual !== "assinar" ? "Continuar"
       : atual === "assinar" ? "Assinar e concluir"
         : usuarioFinal ? "Enviar pedido" : "Confirmar reserva";
@@ -246,6 +260,20 @@
     const painel = $("modelo-termo-conteudo");
     painel?.classList.toggle("is-expanded");
     evento.currentTarget.textContent = painel?.classList.contains("is-expanded") ? "Fechar tela ampla" : "Abrir em tela ampla";
+  });
+
+  $("resumo")?.addEventListener("click", (evento) => {
+    const botao = evento.target.closest("[data-image-preview]");
+    if (!botao || !botao.dataset.imagePreview) return;
+    const dialog = document.createElement("dialog");
+    dialog.className = "imagem-preview-dialog";
+    dialog.innerHTML = `<button class="btn btn-line btn-sm" type="button" data-fechar-imagem>Fechar</button><img src="${esc(botao.dataset.imagePreview)}" alt="${esc(botao.dataset.imageTitle || "Imagem do equipamento")}"><strong>${esc(botao.dataset.imageTitle || "Imagem do equipamento")}</strong>`;
+    document.body.appendChild(dialog);
+    dialog.showModal();
+    const fechar = () => { if (dialog.open) dialog.close(); dialog.remove(); };
+    dialog.querySelector("[data-fechar-imagem]").addEventListener("click", fechar);
+    dialog.addEventListener("click", (e) => { if (e.target === dialog) fechar(); });
+    dialog.addEventListener("close", () => dialog.remove(), { once: true });
   });
 
   async function confirmar() {
@@ -280,7 +308,7 @@
     evento.preventDefault();
     const atual = etapas()[indice];
     const erro = erroDaEtapa(atual);
-    if (erro) return mensagem(erro);
+    if (erro) { if (atual === "assinar") abrirAssinatura(); return mensagem(erro); }
     mensagem("");
     if (atual === "conferir" && reserva()) return confirmar();
     if (atual === "assinar") return confirmar();

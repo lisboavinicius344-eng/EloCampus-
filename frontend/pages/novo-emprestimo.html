@@ -11,11 +11,11 @@
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../assets/css/emprestimos.css?v=2026.11.26.5">
   <link rel="stylesheet" href="../assets/css/style.css?v=2026.11.18.3">
-  <link rel="stylesheet" href="../assets/css/novo-emprestimo.css?v=2026.12.09.2">
+  <link rel="stylesheet" href="../assets/css/novo-emprestimo.css?v=2026.12.09.4">
   <link rel="stylesheet" href="../assets/css/layout.css?v=2026.12.02.5">
   <link rel="stylesheet" href="../assets/css/salz-bridge.css?v=2026.11.18.3">
   <link rel="stylesheet" href="../assets/css/page-polish.css?v=2026.11.26.5">
-  <link rel="stylesheet" href="../assets/css/documentos-termos.css?v=2026.12.05.3">
+  <link rel="stylesheet" href="../assets/css/documentos-termos.css?v=2026.12.09.1">
 </head>
 <body class="novo-emprestimo-page" data-pagina="emprestimos" data-tipo="emprestimo">
   <div class="app">
@@ -91,11 +91,12 @@
               <div class="term-document-actions"><a id="modelo-termo-nova-guia" class="btn btn-line btn-sm" target="_blank" rel="noopener" hidden>Nova guia</a><button id="modelo-termo-expandir" class="btn btn-line btn-sm" type="button" hidden>Abrir em tela ampla</button></div>
               <div id="modelo-termo-conteudo" class="term-copy-content" aria-live="polite"><iframe id="modelo-termo-iframe" title="Termo de compromisso" loading="lazy" hidden></iframe><pre id="modelo-termo-texto" hidden></pre><span id="modelo-termo-status">Carregando o termo oficial…</span></div>
             </div>
-            <fieldset class="signature-field" id="assinatura-emprestimo-field">
+            <fieldset class="signature-field" id="assinatura-emprestimo-field" hidden>
               <legend>Assinatura presencial</legend>
               <p class="muted">A pessoa que receberá o equipamento deve assinar usando mouse, toque ou caneta digital. Use “Limpar” para refazer.</p>
               <div id="assinatura-emprestimo" class="signature-pad-wrap"></div>
             </fieldset>
+            <button class="btn btn-line assinatura-abrir" id="abrir-assinatura-emprestimo" type="button" aria-expanded="false" aria-controls="assinatura-emprestimo-field">Abrir espaço para assinatura</button>
             <p class="muted small assinatura-alternativa">Se necessário, a equipe poderá gerar um link e QR Code do termo após a criação, para assinatura alternativa.</p>
           </section>
 
@@ -115,6 +116,6 @@
   <script src="../assets/js/api.js?v=2026.12.05.3"></script>
   <script src="../assets/js/assinatura-campo.js?v=2026.12.05.3"></script>
   <script src="../assets/js/salz-actions.js?v=2026.11.18.3"></script>
-  <script src="../assets/js/fluxo-emprestimos.js?v=2026.12.09.2"></script>
+  <script src="../assets/js/fluxo-emprestimos.js?v=2026.12.09.4"></script>
 </body>
 </html>

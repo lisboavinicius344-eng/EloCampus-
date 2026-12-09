@@ -13,7 +13,7 @@
 
   <link rel="stylesheet" href="../assets/css/style.css?v=2026.11.18.3">
   <link rel="stylesheet" href="../assets/css/layout.css?v=2026.12.02.5">
-  <link rel="stylesheet" href="../assets/css/equipamentos.css?v=2026.11.26.8">
+  <link rel="stylesheet" href="../assets/css/equipamentos.css?v=2026.12.09.3">
   <style>
     .cat-row { display: flex; gap: .5rem; align-items: stretch; }
     .cat-row .input { flex: 1; min-width: 0; }
@@ -78,7 +78,7 @@
               <div class="field batch-field" id="cadastro-lote" hidden>
                 <div class="batch-inline">
                   <label for="f-quantidade">Quantidade <span class="muted">(opcional)</span></label>
-                  <input class="input" id="f-quantidade" type="text" maxlength="3" value="01" inputmode="numeric" pattern="[0-9]{1,3}" aria-describedby="e-quantidade">
+                  <input class="input" id="f-quantidade" type="number" min="1" max="500" step="1" value="1" inputmode="numeric" aria-describedby="e-quantidade">
                   <span class="batch-final" id="patrimonios-preview" aria-live="polite">Patrimônio final: —</span>
                 </div>
                 <span class="field-erro" id="e-quantidade"></span>
@@ -195,6 +195,6 @@
   <script src="../assets/js/visuais.js?v=2026.11.18.3"></script>
   <script src="../assets/js/runtime-config.js?v=2026.11.18.3"></script>
   <script src="../assets/js/api.js?v=2026.12.05.2"></script>
-  <script src="../assets/js/equipamento-form.js?v=2026.11.18.5"></script>
+  <script src="../assets/js/equipamento-form.js?v=2026.12.09.1"></script>
 </body>
 </html>
