@@ -10,6 +10,57 @@
   const erro = $("erro-disponiveis");
   let disponiveis = [];
 
+  const detalhe = $("detalhe-disponivel");
+  const foto = $("detalhe-foto");
+  const semFoto = $("detalhe-sem-foto");
+  const ESTADOS = { novo: "Novo", bom: "Bom", regular: "Regular", danificado: "Danificado" };
+  const linkReserva = (item) => `nova-reserva.html?equipamentoId=${encodeURIComponent(item.id)}`;
+
+  function mostrarSemFoto(mensagem) {
+    foto.hidden = true;
+    semFoto.textContent = mensagem;
+    semFoto.hidden = false;
+  }
+
+  function abrirDetalhe(item) {
+    $("detalhe-nome").textContent = item.nome;
+    const campos = [
+      ["Tipo", item.categoria || "Outros"],
+      ["Código do item", item.patrimonio],
+      ["Localização", item.localizacao || "Não informada"],
+      ["Setor", item.setor],
+      ["Estado de conservação", ESTADOS[item.estado_conservacao]],
+    ];
+    $("detalhe-dados").innerHTML = campos
+      .filter(([, valor]) => valor)
+      .map(([rotulo, valor]) => `<div><dt>${rotulo}</dt><dd>${esc(valor)}</dd></div>`)
+      .join("");
+    $("detalhe-reservar").href = linkReserva(item);
+    if (item.imagem) {
+      semFoto.hidden = true;
+      foto.hidden = false;
+      foto.alt = `Foto de ${item.nome}`;
+      foto.src = item.imagem;
+    } else {
+      foto.removeAttribute("src");
+      mostrarSemFoto("Este equipamento ainda não tem foto.");
+    }
+    detalhe.showModal();
+  }
+
+  foto.addEventListener("error", () => {
+    if (foto.getAttribute("src")) mostrarSemFoto("Não foi possível carregar a foto.");
+  });
+  $("detalhe-fechar").addEventListener("click", () => detalhe.close());
+  // Clique fora da janela (no fundo escurecido) também fecha.
+  detalhe.addEventListener("click", (evento) => { if (evento.target === detalhe) detalhe.close(); });
+  grade.addEventListener("click", (evento) => {
+    const cartao = evento.target.closest(".available-card");
+    if (!cartao || evento.target.closest("a")) return;
+    const item = disponiveis.find((candidato) => String(candidato.id) === cartao.dataset.id);
+    if (item) abrirDetalhe(item);
+  });
+
   function renderizar() {
     const termo = normalizar(busca.value);
     const tipo = categoria.value;
@@ -26,13 +77,14 @@
     }
     grade.innerHTML = resultado.map((item) => {
       const visual = ELO_VISUAIS.categoria(item.categoria);
-      return `<article class="available-card">
+      return `<article class="available-card" data-id="${esc(item.id)}">
         <div class="available-card-top"><span class="available-icon" aria-hidden="true">${visual[0]}</span><span class="available-status">Disponível</span></div>
         <h2>${esc(item.nome)}</h2>
         <p class="available-kind">${esc(item.categoria || "Outros")}</p>
         <p class="available-code">Código do item: ${esc(item.patrimonio)}</p>
         <p class="available-code">Localização: ${esc(item.localizacao || "Não informada")}</p>
-        <a class="btn btn-primary" href="nova-reserva.html?equipamentoId=${encodeURIComponent(item.id)}">Reservar <span aria-hidden="true">→</span></a>
+        <button class="btn btn-ghost available-more" type="button" aria-haspopup="dialog" aria-label="Ver detalhes de ${esc(item.nome)}">Ver foto e detalhes</button>
+        <a class="btn btn-primary" href="${linkReserva(item)}">Reservar <span aria-hidden="true">→</span></a>
       </article>`;
     }).join("");
   }
