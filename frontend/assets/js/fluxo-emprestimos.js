@@ -12,7 +12,7 @@
   const norm = (valor) => String(valor ?? "").toLocaleLowerCase("pt-BR").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/\s+/g, " ").trim();
   const usuarioFinal = ["aluno", "professor", "servidor"].includes(String(sessao.perfil || "").toLowerCase());
   const parametros = new URLSearchParams(location.search);
-  const MAXIMO_ITENS = 12;
+  const MAXIMO_ITENS = 3;
   const EQUIPAMENTOS_POR_PAGINA = 9;
   const PRAZO_EMPRESTIMO_DIAS = 15;
   const ANTECEDENCIA_RESERVA_DIAS = 30;
@@ -27,9 +27,6 @@
   const vindosDoLink = new Set();
   let paginaEquipamentos = 1;
   const assinatura = window.ELOAssinatura?.criar("assinatura-emprestimo");
-  const assinaturaEquipe = window.ELOAssinatura?.criar("assinatura-equipe");
-  const perfilSessao = String(sessao.perfil || "").toLowerCase();
-  const equipe = ["administrador","administrador_geral","administrador-geral","administrador_master","master","operador"].includes(perfilSessao);
   let modeloTermoCarregado = false;
   let carregandoModeloTermo = null;
 
@@ -95,8 +92,9 @@
         <span class="pill ${e.situacao === "emprestado" ? "pill-warn" : "pill-ok"}">${situacao}</span>
       </label>`;
     }).join("") : `<p class="muted">${termo ? "Nenhum equipamento encontrado com esse nome ou patrimônio." : "Nenhum equipamento disponível no momento."}</p>`;
-    const paginacao = $("paginacao-equipamentos");
-    if (paginacao) paginacao.innerHTML = lista.length > EQUIPAMENTOS_POR_PAGINA ? `<nav class="equipamentos-paginacao" aria-label="Paginação de equipamentos"><button class="btn btn-line btn-sm" type="button" data-pagina-equip="anterior" ${paginaEquipamentos === 1 ? "disabled" : ""}>Anterior</button><label><input class="input page-number" type="number" min="1" max="${totalPaginas}" value="${paginaEquipamentos}" data-pagina-equip-input aria-label="Digitar página"> de ${totalPaginas}</label><button class="btn btn-line btn-sm" type="button" data-pagina-equip="proxima" ${paginaEquipamentos === totalPaginas ? "disabled" : ""}>Próxima</button></nav>` : "";
+    if (lista.length > EQUIPAMENTOS_POR_PAGINA) {
+      $("lista-itens").insertAdjacentHTML("beforeend", `<nav class="equipamentos-paginacao" aria-label="Paginação de equipamentos"><button class="btn btn-line btn-sm" type="button" data-pagina-equip="anterior" ${paginaEquipamentos === 1 ? "disabled" : ""}>Anterior</button><label><input class="input page-number" type="number" min="1" max="${totalPaginas}" value="${paginaEquipamentos}" data-pagina-equip-input aria-label="Digitar página"> de ${totalPaginas}</label><button class="btn btn-line btn-sm" type="button" data-pagina-equip="proxima" ${paginaEquipamentos === totalPaginas ? "disabled" : ""}>Próxima</button></nav>`);
+    }
   }
 
   const rotuloPessoa = (p) => `${p.nome ?? p.nome_completo ?? ""} · ${p.matricula || p.registration || p.email || p.email_institucional || (sessao.master === true ? p.id : "sem e-mail")}`;
@@ -171,9 +169,8 @@
       const dias = reserva() ? DURACAO_RESERVA_DIAS : PRAZO_EMPRESTIMO_DIAS;
       if (fim > emDias(dias, inicio)) return `O prazo máximo é de ${dias} dias.`;
     }
-    if (etapa === "assinar" && !$("termo").checked) return "Leia o termo e marque a confirmação antes de assinar.";
-    if (etapa === "assinar" && (!assinatura || !assinatura.temConteudo())) return "Registre a assinatura de quem receberá o equipamento.";
-    if (etapa === "assinar" && equipe && (!assinaturaEquipe || !assinaturaEquipe.temConteudo())) return "Registre também a assinatura de quem entrega o equipamento.";
+    if (etapa === "conferir" && !reserva() && !$("termo").checked) return "Marque a confirmação antes de assinar.";
+    if (etapa === "assinar" && (!assinatura || !assinatura.temConteudo())) return "Abra o espaço de assinatura e registre a assinatura da pessoa que está recebendo o equipamento.";
     return "";
   }
 
@@ -246,10 +243,7 @@
     form.querySelectorAll("[data-etapa]").forEach((secao) => { secao.hidden = secao.dataset.etapa !== atual; });
     $("etapas").innerHTML = lista.map((etapa, i) => `<li class="${i < indice ? "feita" : i === indice ? "atual" : ""}"${i === indice ? ' aria-current="step"' : ""}><span>${i + 1}</span>${NOMES_ETAPAS[etapa]}</li>`).join("");
     $("voltar").hidden = indice === 0;
-    $("campo-termo").hidden = reserva() || atual !== "assinar";
-    if ($("assinatura-emprestimo-field")) $("assinatura-emprestimo-field").hidden = atual !== "assinar";
-    if ($("assinatura-equipe-field")) $("assinatura-equipe-field").hidden = !equipe || atual !== "assinar";
-    if ($("assinatura-equipe-ajuda") && !equipe) $("assinatura-equipe-ajuda").textContent = "A assinatura da administração será solicitada quando o pedido for aceito.";
+    $("campo-termo").hidden = reserva();
     if ($("assinatura-emprestimo-field") && atual !== "assinar") {
       $("assinatura-emprestimo-field").hidden = true;
       if ($("abrir-assinatura-emprestimo")) { $("abrir-assinatura-emprestimo").hidden = false; $("abrir-assinatura-emprestimo").setAttribute("aria-expanded", "false"); }
@@ -299,7 +293,7 @@
         });
         location.href = `reservas.html?salvo=${usuarioFinal ? "pedido" : "confirmada"}`;
       } else {
-        await ELO.registrarEmprestimo({ solicitante_id: String(pessoa?.id || sessao.solicitante_id), equipamentos: ids, prevista, observacoes, assinatura: { recebedor: assinatura?.valor(), entregador: assinaturaEquipe?.valor() || null }, termoAprovado: true });
+        await ELO.registrarEmprestimo({ solicitante_id: String(pessoa?.id || sessao.solicitante_id), equipamentos: ids, prevista, observacoes, assinatura: assinatura?.valor(), termoAprovado: true });
         location.href = "emprestimos.html?salvo=registrado";
       }
     } catch (erro) {

@@ -35,8 +35,6 @@
         <label class="field"><span>Até</span><input class="input" type="date" data-documents-to aria-label="Data final"></label>
         <label class="field"><span>Hora mínima</span><input class="input" type="time" data-documents-time-from aria-label="Hora mínima"></label>
         <label class="field"><span>Hora máxima</span><input class="input" type="time" data-documents-time-to aria-label="Hora máxima"></label>
-        <label class="field"><span>Quem solicitou</span><input class="input" type="search" data-documents-requester placeholder="Nome do solicitante"></label>
-        <label class="field"><span>Quem aprovou</span><input class="input" type="search" data-documents-approver placeholder="Nome do aprovador"></label>
         <button class="btn btn-line btn-sm" type="button" data-documents-clear-filters>Limpar filtros</button>
       </div>
       <div class="documents-list" data-documents-list><p class="muted">Carregando documentos…</p></div>
@@ -69,17 +67,13 @@
     const ate = valor("[data-documents-to]");
     const horaDe = valor("[data-documents-time-from]");
     const horaAte = valor("[data-documents-time-to]");
-    const solicitante = valor("[data-documents-requester]").toLocaleLowerCase("pt-BR");
-    const aprovador = valor("[data-documents-approver]").toLocaleLowerCase("pt-BR");
     const filtrados = todos.filter((doc) => {
       const data = doc.criado_em || doc.created_at || doc.data_upload;
       const dt = data ? new Date(data) : null;
       const iso = dt && !Number.isNaN(dt.getTime()) ? dt.toISOString().slice(0, 10) : "";
       const hora = dt && !Number.isNaN(dt.getTime()) ? dt.toTimeString().slice(0, 5) : "";
       const texto = [doc.nome, doc.filename, doc.arquivo_nome, doc.tipo_documento, doc.tipo, doc.descricao].join(" ").toLocaleLowerCase("pt-BR").normalize("NFD").replace(/[\u0300-\u036f]/g, "");
-      const ns = String(doc.solicitante_nome || doc.solicitante?.nome || doc.solicitado_por_nome || doc.solicitado_por || "").toLocaleLowerCase("pt-BR");
-      const na = String(doc.aprovado_por_nome || doc.aprovador_nome || doc.aprovado_por || doc.aprovador || "").toLocaleLowerCase("pt-BR");
-      return (!termo || texto.includes(termo)) && (!solicitante || ns.includes(solicitante)) && (!aprovador || na.includes(aprovador)) && (!de || (iso && iso >= de)) && (!ate || (iso && iso <= ate)) && (!horaDe || (hora && hora >= horaDe)) && (!horaAte || (hora && hora <= horaAte));
+      return (!termo || texto.includes(termo)) && (!de || (iso && iso >= de)) && (!ate || (iso && iso <= ate)) && (!horaDe || (hora && hora >= horaDe)) && (!horaAte || (hora && hora <= horaAte));
     });
     if (!todos.length) { lista.innerHTML = '<p class="muted">Nenhum documento associado a este solicitante.</p>'; return; }
     if (!filtrados.length) { lista.innerHTML = '<p class="muted">Nenhum documento corresponde aos filtros informados.</p>'; return; }

@@ -527,5 +527,3 @@ td small {
   #lista-emprestimos tr[data-item-id],
   #lista-emprestimos tr[data-item-id]:hover td { animation: none; transition: none; }
 }
-
-.btn-cobrar{background:linear-gradient(135deg,#00a7c7,#2f6bff);color:#fff;border:0}.btn-cobrar:hover{filter:brightness(1.12)}.detalhe-acoes{gap:.7rem}#detalhe-aviso{margin:0;overflow-wrap:anywhere}

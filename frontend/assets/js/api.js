@@ -232,7 +232,6 @@ const ELO = {
       data_prevista_devolucao: prazo.toISOString(),
       observacoes: [dados.finalidade, dados.observacoes].filter(Boolean).join(" — ") || null,
       assinatura: dados.assinatura || null,
-      assinaturas: dados.assinaturas || (dados.assinatura && typeof dados.assinatura === "object" ? dados.assinatura : null),
       termo_aprovado: dados.termoAprovado !== false,
     } });
   },

@@ -31,8 +31,8 @@ const loans = read('frontend/assets/js/emprestimos-ui.js');
 const loanCss = read('frontend/assets/css/emprestimos.css');
 assert.match(loans, /classList\.toggle\("is-selected"/);
 assert.match(loanCss, /#lista-emprestimos tr\[data-item-id\]\.is-selected/);
-assert.match(read('frontend/pages/emprestimos.html'), /detalhe-cobrar/);
-assert.match(loans, /cobrarEmprestimo/);
+assert.doesNotMatch(read('frontend/pages/emprestimos.html'), /detalhe-cobrar/);
+assert.doesNotMatch(loans, /data-cobrar/);
 assert.doesNotMatch(read('frontend/pages/devolucoes.html'), /lista-emprestimos-ativos|active-loans/);
 assert.match(read('frontend/assets/js/perfil.js'), /MAX_INPUT_BYTES|prepararImagem|perfil-foto-remover/);
 assert.match(read('frontend/pages/perfil.html'), /id="perfil-foto"/);
@@ -65,7 +65,6 @@ assert.match(read('frontend/assets/js/fluxo-emprestimos.js'), /EQUIPAMENTOS_POR_
 assert.match(read('frontend/assets/js/fluxo-emprestimos.js'), /data-pagina-equip/);
 assert.match(reserveCss, /equipamentos-paginacao/);
 assert.match(read('frontend/assets/js/fluxo-emprestimos.js'), /EQUIPAMENTOS_POR_PAGINA = 9/);
-assert.match(read('frontend/assets/js/fluxo-emprestimos.js'), /MAXIMO_ITENS = 12/);
 assert.match(read('frontend/assets/js/fluxo-emprestimos.js'), /data-pagina-equip-input/);
 assert.doesNotMatch(read('frontend/assets/js/fluxo-emprestimos.js'), /data-pagina-equip-select/);
 assert.match(read('frontend/assets/js/fluxo-emprestimos.js'), /assinar/);
