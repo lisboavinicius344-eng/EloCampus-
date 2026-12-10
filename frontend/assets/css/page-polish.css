@@ -897,3 +897,8 @@ form.split .summary button[type="submit"]:focus-visible,
   .dashboard-page-head .page-head-actions { justify-content: flex-start; }
   .dashboard-page-head .dashboard-live-status { justify-self: start; }
 }
+
+/* Categorias: o seletor de ordem e o botão Atualizar ficam lado a lado, com espaço. */
+body[data-pagina="categorias"] .row > .api-actions { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: .6rem; }
+body[data-pagina="categorias"] .row > .api-actions .input { width: auto; min-width: 14rem; }
+body[data-pagina="categorias"] .row > .api-actions #cat-refresh { margin-left: 0; }
