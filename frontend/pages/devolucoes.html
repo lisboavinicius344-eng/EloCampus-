@@ -11,11 +11,11 @@
   <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Outfit:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="../assets/css/emprestimos.css?v=2026.11.26.5">
   <link rel="stylesheet" href="../assets/css/style.css?v=2026.11.18.3">
-  <link rel="stylesheet" href="../assets/css/devolucoes.css?v=2026.12.09.2">
+  <link rel="stylesheet" href="../assets/css/devolucoes.css?v=2026.12.10.1">
   <link rel="stylesheet" href="../assets/css/layout.css?v=2026.12.02.5">
   <link rel="stylesheet" href="../assets/css/salz-bridge.css?v=2026.11.18.3">
   <link rel="stylesheet" href="../assets/css/page-polish.css?v=2026.11.26.5">
-  <link rel="stylesheet" href="../assets/css/documentos-termos.css?v=2026.12.09.1">
+  <link rel="stylesheet" href="../assets/css/documentos-termos.css?v=2026.12.10.1">
 </head>
 <body data-pagina="devolucoes">
   <div class="app">
@@ -121,11 +121,8 @@
           <div class="signature-actions">
             <button class="btn btn-line btn-block" id="abrir-assinatura-devolucao" type="button" aria-expanded="false" aria-controls="assinatura-devolucao-field">Abrir espaço para assinatura</button>
           </div>
-          <fieldset class="signature-field" id="assinatura-devolucao-field" hidden>
-            <legend>Assinatura da devolução</legend>
-            <p class="muted">A pessoa que está devolvendo confirma o retorno assinando abaixo. A assinatura é obrigatória e será guardada junto do registro.</p>
-            <div id="assinatura-devolucao" class="signature-pad-wrap"></div>
-          </fieldset>
+          <fieldset class="signature-field" id="assinatura-devolucao-field" hidden><legend>Assinatura de quem devolve</legend><p class="muted">Opcional para quem entrega; a administração registra a conferência obrigatória.</p><div id="assinatura-devolucao" class="signature-pad-wrap"></div></fieldset>
+          <fieldset class="signature-field" id="assinatura-recebimento-field" hidden><legend>Assinatura de quem recebe</legend><p class="muted">Obrigatória para a administração confirmar a devolução.</p><div id="assinatura-recebimento" class="signature-pad-wrap"></div></fieldset>
 
           <div class="field">
             <label for="obs">Observações</label>
@@ -147,6 +144,6 @@
   <script src="../assets/js/runtime-config.js?v=2026.11.18.3"></script>
   <script src="../assets/js/api.js?v=2026.12.05.3"></script>
   <script src="../assets/js/assinatura-campo.js?v=2026.12.05.3"></script>
-  <script src="../assets/js/salz-actions.js?v=2026.11.18.3"></script><script src="../assets/js/emprestimos-ui.js?v=2026.12.09.2"></script>
+  <script src="../assets/js/salz-actions.js?v=2026.11.18.3"></script><script src="../assets/js/emprestimos-ui.js?v=2026.12.10.1"></script>
 </body>
 </html>

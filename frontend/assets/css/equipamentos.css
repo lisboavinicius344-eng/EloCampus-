@@ -758,3 +758,8 @@ body[data-pagina="equipamentos"] .table-scroll-top { display: none !important; }
   .lista-paginacao .btn { padding-inline: .7rem; }
   .lista-paginacao .page-number { width: 3.8rem; }
 }
+
+/* Computador: espaço entre os botões da coluna de ações (lado a lado ou empilhados). */
+@media (min-width: 761px) {
+  body[data-pagina="equipamentos"] .table-eq td.col-acao .btn { margin: .25rem 0 .25rem .4rem; }
+}

@@ -91,6 +91,8 @@
         if (termoPainel) ELODocumentos.prepararTermo(termoPainel);
       }
       const link = $("detalhe-devolver");
+      const cobrar = $("detalhe-cobrar");
+      if (cobrar) { cobrar.hidden = usuarioFinal || Boolean(l.devolvida); cobrar.onclick = async () => { cobrar.disabled = true; try { await ELO.cobrarEmprestimo(l.emprestimoId); aviso($("detalhe-aviso"), "Cobrança enviada para o e-mail do solicitante.", "ok"); } catch (erro) { aviso($("detalhe-aviso"), erro.message || "Não foi possível enviar a cobrança.", "error"); } finally { cobrar.disabled = false; } }; }
       if (usuarioFinal) {
         link.removeAttribute("href");
         link.textContent = l.devolvida ? "Devolução registrada" : "Devolva à equipe";
@@ -194,11 +196,15 @@
     const itensContainer = $("itens-devolucao");
     const mensagem = $("mensagem-devolucao");
     let assinaturaDevolucao = null;
+    let assinaturaRecebimento = null;
     const campoAssinaturaDevolucao = $("assinatura-devolucao-field");
+    const campoAssinaturaRecebimento = $("assinatura-recebimento-field");
     const botaoAbrirAssinatura = $("abrir-assinatura-devolucao");
     botaoAbrirAssinatura?.addEventListener("click", () => {
       if (!assinaturaDevolucao) assinaturaDevolucao = window.ELOAssinatura?.criar("assinatura-devolucao");
+      if (!assinaturaRecebimento) assinaturaRecebimento = window.ELOAssinatura?.criar("assinatura-recebimento");
       if (campoAssinaturaDevolucao) campoAssinaturaDevolucao.hidden = false;
+      if (campoAssinaturaRecebimento) campoAssinaturaRecebimento.hidden = false;
       botaoAbrirAssinatura.hidden = true;
       botaoAbrirAssinatura.setAttribute("aria-expanded", "true");
     });
@@ -328,8 +334,9 @@
       ];
       const pendente = conferencias.find(([campo]) => campo && !campo.checked);
       if (pendente) { aviso(mensagem, pendente[1], "error"); pendente[0]?.focus(); return; }
-      if (!assinaturaDevolucao || !assinaturaDevolucao.temConteudo()) {
+      if (!usuarioFinal && (!assinaturaRecebimento || !assinaturaRecebimento.temConteudo())) {
         if (campoAssinaturaDevolucao) campoAssinaturaDevolucao.hidden = false;
+        if (campoAssinaturaRecebimento) campoAssinaturaRecebimento.hidden = false;
         if (botaoAbrirAssinatura) {
           botaoAbrirAssinatura.hidden = true;
           botaoAbrirAssinatura.setAttribute("aria-expanded", "true");
@@ -355,7 +362,7 @@
           observacoes: $("obs").value,
           acessoriosConferidos: $("acessorios-conferidos").checked,
           equipamentoConferido: $("equipamento-conferido").checked,
-          assinatura: assinaturaDevolucao.valor(),
+          assinatura: { devolvedor: assinaturaDevolucao?.valor() || null, recebedor: assinaturaRecebimento?.valor() || null },
           termoAprovado: true,
         });
         registros = (await ELO.emprestimos()).filter(pertenceAoUsuario);
@@ -365,6 +372,8 @@
         form.reset();
         assinaturaDevolucao?.limpar();
         if (campoAssinaturaDevolucao) campoAssinaturaDevolucao.hidden = true;
+        if (campoAssinaturaRecebimento) campoAssinaturaRecebimento.hidden = true;
+        assinaturaRecebimento?.limpar();
         if (botaoAbrirAssinatura) {
           botaoAbrirAssinatura.hidden = false;
           botaoAbrirAssinatura.setAttribute("aria-expanded", "false");
