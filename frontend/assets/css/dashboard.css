@@ -1201,3 +1201,24 @@ a.acao:hover {
     min-height: 82px;
   }
 }
+
+.tutorial-video {
+  margin-top: 24px;
+}
+.tutorial-video-frame {
+  position: relative;
+  width: 100%;
+  max-width: 560px;
+  margin: 0 auto;
+  aspect-ratio: 16 / 9;
+  border-radius: 14px;
+  overflow: hidden;
+  background: #000;
+}
+.tutorial-video-frame iframe {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+}
