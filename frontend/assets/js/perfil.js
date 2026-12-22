@@ -10,6 +10,23 @@
   const MAX_INPUT_BYTES = 1024 * 1024;
   const MAX_OUTPUT_BYTES = 360 * 1024;
   const TIPOS_IMAGEM = new Set(["image/jpeg", "image/png", "image/webp"]);
+  const notificacoesEmail = $("receber-notificacoes-email");
+
+  if (notificacoesEmail) {
+      notificacoesEmail.checked =
+          p.receber_notificacoes_email !== false;
+  }
+
+  const receberEmail =
+      $("receber-notificacoes-email").checked;
+
+  if (
+      receberEmail !==
+      (atual.receber_notificacoes_email !== false)
+  ) {
+      dados.receber_notificacoes_email = receberEmail;
+  }
+
   let atual = null;
   let sessaoAtual = obterSessao() || {};
 
