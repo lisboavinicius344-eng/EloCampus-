@@ -98,6 +98,12 @@
   }
 
   function preencher(p) {
+    const notificacoesEmail = $("receber-notificacoes-email");
+
+    if (notificacoesEmail) {
+        notificacoesEmail.checked =
+            p.receber_notificacoes_email !== false;
+    }
     $("nome").value = p.nome || "";
     $("email").textContent = p.email || "Não informado";
     $("perfil").value = nomesPapeis[p.papel] || p.papel || "Não informado";
@@ -152,6 +158,17 @@
     if (!nome) { avisar("Informe o nome.", false); $("nome").focus(); return; }
     if (nome !== atual.nome) dados.nome = nome;
     if (!$("campo-telefone").hidden && $("telefone").value.trim() !== (atual.telefone || "")) dados.telefone = $("telefone").value.trim();
+
+    const receberEmail =
+          $("receber-notificacoes-email").checked;
+
+      if (
+          receberEmail !==
+          (atual.receber_notificacoes_email !== false)
+      ) {
+          dados.receber_notificacoes_email = receberEmail;
+      }
+
     if (!Object.keys(dados).length) { avisar("Nenhuma alteração para salvar.", true); return; }
     const botao = $("perfil-salvar"); botao.disabled = true; botao.textContent = "Salvando…";
     try {
