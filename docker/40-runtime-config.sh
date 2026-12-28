@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 
-API_URL=${ELO_API_BASE_URL:-https://elocampus-backend.a6ti6s.easypanel.host/api}
+API_URL=${ELO_API_BASE_URL:-https://elocampus-backend-38ko.onrender.com/}
 DATA_MODE=api
 CONFIG_FILE=/usr/share/nginx/html/assets/js/runtime-config.js
 
